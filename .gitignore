@@ -1,0 +1,14 @@
+# Secrets and personal data: never commit these
+sheets-*.json
+.dev.vars
+.env
+backups/
+wrangler.toml
+.wrangler/
+node_modules/
+.DS_Store
+.claude/
+profiles.json
+# Old Google Apps Script backend, not used any more
+apps-script/
+CLAUDE.local.md

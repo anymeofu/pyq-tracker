@@ -1,0 +1,12 @@
+name = "pyq-tracker"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "PROFILES"
+id = "<YOUR_KV_NAMESPACE_ID>"  # from: wrangler kv namespace create PROFILES
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true

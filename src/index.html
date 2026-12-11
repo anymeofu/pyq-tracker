@@ -6,6 +6,35 @@
 <meta name="theme-color" content="#f6f5f2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>PYQ Tracker</title>
+<script>
+// Colour themes. Saved per device in localStorage (pyq_theme); "auto" follows the phone's light/dark setting.
+window.PYQ_THEMES=[
+ {id:"auto",name:"Auto (phone setting)"},
+ {id:"light",name:"Clean light",d:0,v:["#f6f5f2","#ffffff","#1c1b19","#7a766e","#e8e5de","#5a3d1e","#ffffff","#efece5"]},
+ {id:"sepia",name:"Sepia",d:0,v:["#f4ecd8","#fbf5e6","#3b2f1e","#8a7a5e","#e3d6b8","#8b5a2b","#ffffff","#ece1c6"]},
+ {id:"ocean",name:"Ocean",d:0,v:["#eef6fa","#ffffff","#10303f","#5b7a89","#d3e4ec","#0f7ea8","#ffffff","#e1eef4"]},
+ {id:"mint",name:"Mint",d:0,v:["#eefaf3","#ffffff","#143324","#5c8470","#d2eadb","#1f9d63","#ffffff","#e0f3e8"]},
+ {id:"rose",name:"Rose",d:0,v:["#fdf1f3","#ffffff","#3b1d25","#8a6671","#f1d9de","#c2335a","#ffffff","#f8e3e8"]},
+ {id:"lavender",name:"Lavender",d:0,v:["#f4f1fb","#ffffff","#2a2140","#7a7096","#e2dcf2","#6c4fd1","#ffffff","#ebe6f7"]},
+ {id:"dark",name:"Dark",d:1,v:["#141311","#1d1c19","#f1efea","#9a958b","#2c2a26","#d8b27e","#1a1408","#26241f"]},
+ {id:"midnight",name:"Midnight blue",d:1,v:["#0b1220","#121a2e","#e6ecff","#8a97b8","#1f2a44","#6ea8ff","#07101f","#18233d"]},
+ {id:"forest",name:"Forest",d:1,v:["#0f1a14","#16241c","#e5f1e8","#8aa595","#233629","#5fcf8a","#06150c","#1b2e22"]},
+ {id:"sunset",name:"Sunset",d:1,v:["#1a1210","#241a17","#fbeee8","#a8928a","#3a2a25","#ff8a5c","#2a1006","#2e211c"]},
+ {id:"amoled",name:"Black (AMOLED)",d:1,v:["#000000","#0c0c0c","#f2f2f2","#8f8f8f","#1f1f1f","#e0b45a","#1a1204","#161616"]}
+];
+window.applyTheme=function(id){
+  var r=document.documentElement.style,names=["--bg","--card","--ink","--mute","--line","--accent","--accent-ink","--soft","--red-bg","--yel-bg","--grn-bg"];
+  var t=window.PYQ_THEMES.filter(function(x){return x.id===id})[0],m=document.querySelector("meta[name=theme-color]");
+  if(!t||!t.v){names.forEach(function(n){r.removeProperty(n)});r.removeProperty("color-scheme");document.documentElement.removeAttribute("data-theme");if(m)m.setAttribute("content","#f6f5f2");return}
+  names.slice(0,8).forEach(function(n,i){r.setProperty(n,t.v[i])});
+  var bgs=t.d?["#3a1c1d","#392d0f","#15291e"]:["#fdeceb","#fdf4dc","#e6f5ec"];
+  names.slice(8).forEach(function(n,i){r.setProperty(n,bgs[i])});
+  r.setProperty("color-scheme",t.d?"dark":"light");document.documentElement.setAttribute("data-theme",id);
+  if(m)m.setAttribute("content",t.v[0]);
+};
+try{window.applyTheme(localStorage.getItem("pyq_theme")||"auto")}catch(e){}
+</script>
+
 <style>
 :root{
   --bg:#f6f5f2; --card:#ffffff; --ink:#1c1b19; --mute:#7a766e; --line:#e8e5de;
@@ -66,6 +95,13 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .gleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:16px}.gleg i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
 .gscroll{overflow-x:auto}.gtbl{border-collapse:collapse;width:100%;font-size:16px}.gtbl th,.gtbl td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 .kh{display:none}@media (hover:hover){.kh{display:inline;opacity:.6;margin-left:8px;font-size:16px}}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.theme{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:left}
+.theme.on{outline:2px solid var(--accent)}
+.theme .sw{position:relative;width:38px;height:38px;border-radius:10px;border:1px solid;flex:none;overflow:hidden}
+.theme .sw i{position:absolute;left:6px;bottom:6px;width:14px;height:14px;border-radius:50%}
+.theme .sw b{position:absolute;left:6px;top:7px;width:24px;height:4px;border-radius:2px}
+.theme .tn{font-weight:600;font-size:14px}
 .hide{display:none!important}
 nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom));gap:8px;z-index:10}
 nav button{flex:1;max-width:240px;background:none;border:0;padding:8px;border-radius:12px;color:var(--mute);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
@@ -984,8 +1020,13 @@ async function loadSettings(){
   renderSettings();
 }
 function renderSettings(){
+  const curTheme=localStorage.getItem("pyq_theme")||"auto";
   $("settingsBody").innerHTML=
-    WEIGHT_GROUPS.map((g,gi)=>'<div class="card"><label class="f">'+g.title+'</label><div class="hint" style="margin:-2px 0 4px">'+g.hint+'</div>'
+    '<div class="card"><label class="f">Colour theme</label><div class="hint" style="margin:-2px 0 10px">Tap one to change the look. It is saved on this device only.</div>'
+    +'<div class="themes">'+window.PYQ_THEMES.map(t=>'<button class="theme'+(t.id===curTheme?" on":"")+'" data-t="'+t.id+'">'
+      +'<span class="sw" style="'+(t.v?"background:"+t.v[0]+";border-color:"+t.v[4]:"background:linear-gradient(135deg,#f6f5f2 50%,#141311 50%);border-color:#999")+'">'+(t.v?'<i style="background:'+t.v[5]+'"></i><b style="background:'+t.v[2]+'"></b>':"")+"</span>"
+      +'<span class="tn">'+esc(t.name)+"</span></button>").join("")+"</div></div>"
+    +WEIGHT_GROUPS.map((g,gi)=>'<div class="card"><label class="f">'+g.title+'</label><div class="hint" style="margin:-2px 0 4px">'+g.hint+'</div>'
       +g.idx.filter(i=>settings.weights[i]).map(i=>'<label class="f" style="margin-top:12px;text-transform:none;letter-spacing:0;font-size:13px">'+esc(settings.weights[i].label)+'</label><input type="text" inputmode="decimal" data-i="'+i+'" class="wInput" value="'+settings.weights[i].value+'">').join("")
       +(gi===WEIGHT_GROUPS.length-1?'<button class="btn" id="saveWeights" style="margin-top:14px">Save all weights</button><div class="hint">These are the exact numbers your Tracker formulas read from Guide!B16:B30. Saving re-scores every topic immediately.</div>':"")
       +"</div>").join("")
@@ -1079,6 +1120,9 @@ function renderSettings(){
       toast("Password updated");renderSettings();
     }catch(e){toast(e.message);$("savePw").disabled=false}
   };
+  document.querySelector(".themes").onclick=e=>{const b=e.target.closest(".theme");if(!b)return;
+    localStorage.setItem("pyq_theme",b.dataset.t);window.applyTheme(b.dataset.t);
+    document.querySelectorAll(".theme").forEach(x=>x.classList.toggle("on",x===b))};
   $("logoutBtn").onclick=logout;
   $("exportLog").onclick=async()=>{
     try{

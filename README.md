@@ -94,6 +94,7 @@ flowchart LR
 - 🏷️ **Exams and weightage:** add AIIMS or any exam and give it a weight
 - 💾 **Backup checkpoint:** locks in today's version of your sheet forever
 - 📤 **Export / import CSV**
+- 🎨 **12 colour themes:** Auto, Clean light, Sepia, Ocean, Mint, Rose, Lavender, Dark, Midnight blue, Forest, Sunset, AMOLED black
 - 👤 Profile name and your own password
 
 </details>

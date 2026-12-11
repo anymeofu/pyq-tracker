@@ -69,7 +69,7 @@ Every entry you made, newest first.
 
 ## Settings
 
-See [SETTINGS.md](SETTINGS.md) for every setting. In short: mistake weights and colour cut-offs, exams and their weightage, backup checkpoint, CSV export/import, profile name, password, and (admin only) user management.
+See [SETTINGS.md](SETTINGS.md) for every setting. In short: colour theme (12 to choose from), mistake weights and colour cut-offs, exams and their weightage, backup checkpoint, CSV export/import, profile name, password, and (admin only) user management.
 
 ## GT tab
 

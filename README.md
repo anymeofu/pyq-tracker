@@ -25,6 +25,15 @@ Phone / laptop  ──►  Cloudflare Worker (src/index.js + src/index.html)
 - **Profiles and logins:** Cloudflare KV, one key `profiles` holding `{name, sheetId, passHash, admin?, gt?}`.
 - **Scoring:** done by formulas inside the sheet (Tracker, Weak flags, Priority tabs), not by the app. The app only adds some per-exam re-scoring on screen.
 
+## Template sheet (for you and for others)
+
+Every user needs their own Google Sheet made from the template. It has the Log, Tracker, Priority, Guide, Lists, Exams, Sections and Weak flags tabs, all formulas and dropdowns, and 7 sample Log rows you can delete.
+
+- **One click (Google Sheets):** [Make a copy of the template](https://docs.google.com/spreadsheets/d/1f09R-58dLtDtxWES6AgAVEzPYNpXU7DRSCiGrNw0JH8/copy). The app's "Copy the tracker template" button opens the same link.
+- **From this repo:** [`template/Template.xlsx`](template/Template.xlsx). Upload it to Google Drive and choose **File → Save as Google Sheets**.
+
+After copying, share the sheet with the service account as **Editor** and paste its link when creating a profile. If you run your own copy of the app, change `TEMPLATE_ID` in `src/index.html` to your own template. Details: [docs/SETUP.md](docs/SETUP.md).
+
 ## Documentation
 
 | Doc | What is in it |

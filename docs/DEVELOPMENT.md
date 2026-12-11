@@ -1,5 +1,7 @@
 # Development
 
+See [ARCHITECTURE.md](ARCHITECTURE.md) for what the app owns and what the sheet owns.
+
 ## Layout
 
 ```

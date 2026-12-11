@@ -213,6 +213,7 @@ wrangler deploy
 | 📖 Doc | What is in it |
 |---|---|
 | 🚀 [docs/SETUP.md](docs/SETUP.md) | Deploy from zero: Google, Cloudflare, secrets, first profile |
+| 🧭 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Who decides what: the app vs the sheet, GT storage, checkpoints |
 | ✨ [docs/FEATURES.md](docs/FEATURES.md) | Every screen and feature, how to use it |
 | ⚙️ [docs/SETTINGS.md](docs/SETTINGS.md) | Every setting: weights, cut-offs, exams, secrets, config |
 | 📗 [docs/SHEETS.md](docs/SHEETS.md) | Every tab and column, and the rules that keep a sheet healthy |

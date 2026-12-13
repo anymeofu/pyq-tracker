@@ -1,7 +1,7 @@
 // Run: node --test test/
 import test from "node:test";
 import assert from "node:assert/strict";
-import { testMetrics, validateQuestion, subjectBreakdown, fixLists, trendPoints, makeDemo, buildSummary } from "../src/gt-core.js";
+import { testMetrics, validateQuestion, subjectBreakdown, fixLists, trendPoints, makeDemo, buildSummary, subjectAnalysis } from "../src/gt-core.js";
 
 const q = (result, confidence, tag, extra = {}) => ({ test_id: "t", q_no: 1, subject: "Anatomy", topic: "x", result, confidence, tag, subtag: "", note: "", ...extra });
 
@@ -88,4 +88,33 @@ test("demo data is valid and summarises", () => {
   const s = buildSummary(d.tests, d.questions);
   assert.equal(s.trend.length, 3);
   assert.ok(s.perTest[d.tests[0].id].marks !== undefined);
+});
+
+const q_ = (id) => mini(id, 1, "PSM", "Correct");
+const mini = (test_id, q_no, subject, result, tag = "", confidence = "", topic = "") => ({ test_id, q_no, subject, topic, result, confidence, tag, subtag: "" });
+
+test("conclusions: per type, compared with the earlier test of the same type", () => {
+  const tests = [
+    { id: "a", name: "Daily 1", date: "2026-01-01", type: "daily test", total: 2 },
+    { id: "b", name: "GT 1", date: "2026-01-02", type: "GT", total: 2 },
+    { id: "c", name: "Daily 2", date: "2026-01-03", type: "daily test", total: 2 },
+  ];
+  const s = buildSummary(tests, [mini("a", 1, "PSM", "Wrong", "W-Silly"), mini("a", 2, "PSM", "Wrong", "W-Silly"), mini("c", 1, "PSM", "Correct"), mini("c", 2, "PSM", "Wrong", "W-Gap")]);
+  assert.ok(s.perTest.c.conclusions.some((l) => l.includes("Daily 1") && l.includes("better")));
+  assert.ok(s.perTest.a.conclusions.some((l) => l.startsWith("Biggest leak: W-Silly (2)")));
+  assert.deepEqual(s.perTest.b.conclusions, []);
+  assert.deepEqual(s.byType.GT.conclusions, []);
+  assert.equal(s.byType["daily test"].trend.length, 2);
+  assert.ok(s.byType["daily test"].conclusions[0].includes("Improving"));
+  const all = buildSummary([...tests, { id: "d", name: "GT 2", date: "2026-01-04", type: "GT", total: 1 }], [q_("a"), q_("d")]).byType.all.conclusions;
+  assert.ok(all[0].includes("different types"));
+});
+
+test("conclusions: subjects with few questions are not judged", () => {
+  const rows = [mini("a", 1, "ENT", "Wrong", "W-Gap", "", "Vertigo"), mini("a", 2, "ENT", "Wrong", "W-Gap", "", "Vertigo")];
+  for (let i = 3; i <= 8; i++) rows.push(mini("a", i, "OBG", "Correct"));
+  const [ent, obg] = subjectAnalysis(rows);
+  assert.ok(ent.conclusions[0].includes("Too few"));
+  assert.ok(ent.conclusions.some((l) => l.includes("Vertigo (2)")));
+  assert.equal(obg.conclusions[0], "Strong: 6 of 6 right (100%).");
 });

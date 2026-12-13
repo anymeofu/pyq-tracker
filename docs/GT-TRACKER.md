@@ -30,10 +30,10 @@ Test types: GT, daily test, subject test. Up to 300 questions per test.
 2. Inside a test:
    - **Fast:** one question at a time. Result, then confidence, then tag, then Next. Auto-saves after every tap. Tapping a selected button again clears it. The subject you used last is remembered. Laptop shortcuts: `C/W/S` result, `1/2/3` confidence, `N/I/F/G/X` = W-Notes / W-Silly / W-5050 / W-Gap / W-Never, `J/K` = S-Could / S-Couldn't, `R/B/M` subtags, arrows or Enter to move.
    - **Bulk:** pick Wrong, Guessed (right) or Skipped, then tap question numbers. Everything you do not tap becomes Correct + Sure. Questions you already entered are left alone. Then tag the wrong and skipped ones in Fast.
-   - **Results:** the dashboard for that test.
+   - **Results:** the dashboard for that test, with written conclusions.
    - **Rows:** every question; tap one to edit it.
    - **Edit / Delete:** change name, date, type, notes, or delete the test and all its questions. (The question count is fixed once created.)
-3. **Trend:** line chart across tests plus a table, and subjects sorted worst first.
+3. **Trend:** pick All, GT, Daily or Subject. Written conclusions, a line chart, a table, and a subject-wise analysis (most wrong first).
 4. **Fix list:** all `W-Notes` and `W-5050` questions with subject, topic, note; filter by subject and subtag. `W-Gap` and `W-Never` are listed separately as log only.
 5. **Data:** CSV export (all rows, test summaries), JSON backup, and restore.
 
@@ -48,6 +48,17 @@ Test types: GT, daily test, subject test. Up to 300 questions per test.
 - Tag shares in the trend chart are a percentage of the test's total questions.
 
 Ratios with nothing to divide show `–`, never `NaN`.
+
+## Written conclusions
+
+Plain sentences made from your own counts. No AI and nothing is sent anywhere. The rules are in `src/gt-core.js`.
+
+- **One test:** score, comparison with your last test of the same type, biggest mistake tag with advice, marks within reach, Sure-accuracy, guessing, skipped questions, subjects with most mistakes.
+- **One test type (GT, Daily, Subject):** improving, slipping or no real change (under 3 points), most common mistake, marks within reach per test, weakest and strongest subjects.
+- **All:** no trend, because different test types cannot be compared fairly.
+- **Each subject:** Strong (75% or more right), Average (50% or more) or Weak, its main mistake, and topics missed more than once.
+
+Fewer than 5 questions is "too few to judge". To write your own conclusion, use the test's **Notes** box in Edit / Delete.
 
 ## Backup and restore (inside the app)
 
@@ -72,4 +83,4 @@ The script writes to one sheet: edit `SHEET` at the top of `scripts/gt-seed.mjs`
 - `src/gt-core.js`: rules and metrics (pure functions; shared by the Worker, the seed script and the tests).
 - `src/index.js`: routes `/api/gt/*` (see [API.md](API.md)).
 - `src/index.html`: the GT screens (search for "GT Tracker").
-- `test/gt-core.test.mjs`: tests for marks, ratios, tag rules, subject breakdown, fix lists, trend.
+- `test/gt-core.test.mjs`: tests for marks, ratios, tag rules, subject breakdown, fix lists, trend, conclusions.

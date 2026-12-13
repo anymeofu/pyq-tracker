@@ -112,13 +112,138 @@ export function fixLists(questions, { subject = "", subtag = "" } = {}) {
   };
 }
 
+// ---- written conclusions ----
+// Short plain sentences made from the counts. Under MIN_SAMPLE answers we do not judge.
+
+export const MIN_SAMPLE = 5;
+
+const TAG_ADVICE = {
+  "W-Notes": "It was in your notes. Revise those notes again.",
+  "W-Silly": "These are careless mistakes. Read the stem twice.",
+  "W-5050": "You narrowed it to two. Compare the close options side by side.",
+  "W-Gap": "These are gaps. Add them to your notes.",
+  "W-Never": "This is rare material. Do not spend much time on it.",
+};
+const WRONG_TAGS = TAGS_BY_RESULT.Wrong;
+const percent = (r) => Math.round(100 * r) + "%";
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+// The biggest key in a {name: count} object, or null when everything is zero.
+const biggest = (counts) => Object.entries(counts).filter((e) => e[1] > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || null;
+
+// Counts per subject, with a conclusion for each. Most wrong first.
+export function subjectAnalysis(questions) {
+  const by = {};
+  for (const q of questions) {
+    if (!q.result) continue;
+    const s = q.subject || "(no subject)";
+    const e = (by[s] = by[s] || { subject: s, total: 0, correct: 0, wrong: 0, skipped: 0, recoverable: 0, tags: {}, topics: {} });
+    e.total++;
+    if (q.result === "Correct") e.correct++;
+    else if (q.result === "Skipped") e.skipped++;
+    else if (q.result === "Wrong") {
+      e.wrong++;
+      if (RECOVERABLE_TAGS.includes(q.tag)) e.recoverable++;
+      if (q.tag) e.tags[q.tag] = (e.tags[q.tag] || 0) + 1;
+      const topic = String(q.topic || "").trim();
+      if (topic) e.topics[topic] = (e.topics[topic] || 0) + 1;
+    }
+  }
+  return Object.values(by).map(({ tags, topics, ...e }) => {
+    const accuracy = ratio(e.correct, e.total);
+    const lines = [];
+    if (e.subject === "(no subject)") lines.push("Add a subject to these questions so they count properly.");
+    else if (e.total < MIN_SAMPLE) lines.push("Only " + plural(e.total, "question") + " so far. Too few to judge.");
+    else {
+      const level = accuracy >= 0.75 ? "Strong" : accuracy >= 0.5 ? "Average" : "Weak";
+      lines.push(level + ": " + e.correct + " of " + e.total + " right (" + percent(accuracy) + ").");
+    }
+    const top = biggest(tags);
+    if (top && top[1] >= 2) lines.push("Mostly " + top[0] + " (" + top[1] + "). " + TAG_ADVICE[top[0]]);
+    const repeat = Object.entries(topics).filter((t) => t[1] >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3);
+    if (repeat.length) lines.push("Missed more than once: " + repeat.map((t) => t[0] + " (" + t[1] + ")").join(", ") + ".");
+    return { ...e, accuracy, conclusions: lines };
+  }).sort((a, b) => b.wrong - a.wrong || b.recoverable - a.recoverable || a.subject.localeCompare(b.subject));
+}
+
+const accuracyOf = (m) => ratio(m.correct, m.entered);
+
+// Conclusions for one test. `previous` is the earlier test of the same type: {name, metrics} or null.
+export function testConclusions(questions, metrics, type, previous = null) {
+  const m = metrics, out = [];
+  if (!m.entered) return out;
+  if (m.entered < m.total) out.push("Only " + m.entered + " of " + m.total + " questions are entered. This may change.");
+  out.push(m.correct + " right, " + m.wrong + " wrong, " + m.skipped + " skipped. " + percent(accuracyOf(m)) + " right, " + m.marks + " marks.");
+  if (previous) {
+    const before = accuracyOf(previous.metrics), now = accuracyOf(m);
+    const diff = Math.round(100 * now) - Math.round(100 * before);
+    out.push("Compared with your last " + type + " (" + previous.name + "): " + (diff === 0 ? "same share right (" + percent(now) + ")." : (diff > 0 ? "better" : "worse") + ", " + percent(before) + " to " + percent(now) + " right."));
+  }
+  const top = biggest(Object.fromEntries(WRONG_TAGS.map((t) => [t, m.tagCounts[t]])));
+  if (top) out.push("Biggest leak: " + top[0] + " (" + top[1] + "). " + TAG_ADVICE[top[0]]);
+  if (m.recoverableMarks) out.push("+" + m.recoverableMarks + " marks were within reach. You could have had " + m.projected + ".");
+  if (m.sureMarked >= MIN_SAMPLE) {
+    const sureWrong = Math.round(m.sureMarked * (1 - m.sureAccuracy));
+    out.push(m.sureAccuracy >= 0.85 ? "When you say Sure, you are usually right (" + percent(m.sureAccuracy) + ")."
+      : "You felt Sure but were wrong " + plural(sureWrong, "time") + ". Check these first.");
+  }
+  if (m.guessMarked >= MIN_SAMPLE) out.push(m.guessYield >= 0.2 ? "Guessing is paying off (" + percent(m.guessYield) + " right). Keep guessing."
+    : "Guessing is losing marks (" + percent(m.guessYield) + " right). Guess only after removing options.");
+  const could = m.tagCounts["S-Could"];
+  if (could) out.push("You skipped " + plural(could, "question") + " you could have tried.");
+  const worst = subjectAnalysis(questions).filter((s) => s.wrong > 0 && s.subject !== "(no subject)").slice(0, 3);
+  if (worst.length) out.push("Most mistakes: " + worst.map((s) => s.subject + " (" + s.wrong + ")").join(", ") + ".");
+  return out;
+}
+
+// Conclusions across several tests of one kind. `items` are {test, metrics}, oldest first.
+export function groupConclusions(items, subjects, label) {
+  const done = items.filter((i) => i.metrics.entered > 0), out = [];
+  if (!done.length) return out;
+  const first = done[0], last = done[done.length - 1];
+  // A GT and a daily test are not comparable, so a mixed group gets no trend and no per-test average.
+  const mixed = new Set(done.map((i) => i.test.type)).size > 1;
+  if (mixed) out.push(done.length + " tests of different types. Pick GT, Daily or Subject to see a fair trend.");
+  else if (done.length === 1) out.push("Only 1 " + label + " so far. A trend needs at least 2.");
+  else {
+    const a = accuracyOf(first.metrics), b = accuracyOf(last.metrics);
+    const diff = Math.round(100 * b) - Math.round(100 * a);
+    out.push(done.length + " tests. " + (Math.abs(diff) < 3 ? "No real change: " : diff > 0 ? "Improving: " : "Slipping: ") + percent(a) + " right in " + first.test.name + ", " + percent(b) + " in " + last.test.name + ".");
+  }
+  const sum = (tag) => done.reduce((n, i) => n + i.metrics.tagCounts[tag], 0);
+  const top = biggest(Object.fromEntries(WRONG_TAGS.map((t) => [t, sum(t)])));
+  if (top) out.push("Most common mistake: " + top[0] + " (" + top[1] + "). " + TAG_ADVICE[top[0]]);
+  const lost = done.reduce((n, i) => n + i.metrics.recoverableMarks, 0);
+  if (lost) out.push(mixed ? lost + " marks in total were within reach." : "About " + Math.round(lost / done.length) + " marks per test were within reach.");
+  const judged = subjects.filter((s) => s.total >= MIN_SAMPLE && s.subject !== "(no subject)").sort((a, b) => a.accuracy - b.accuracy || b.wrong - a.wrong);
+  if (judged.length) out.push("Weakest subjects: " + judged.slice(0, 3).map((s) => s.subject + " (" + percent(s.accuracy) + ")").join(", ") + ".");
+  if (judged.length > 3) out.push("Strongest subject: " + judged[judged.length - 1].subject + " (" + percent(judged[judged.length - 1].accuracy) + ").");
+  return out;
+}
+
 // Everything the dashboard screens need, in one object.
 export function buildSummary(tests, questions) {
   const byTest = {};
   for (const q of questions) (byTest[q.test_id] = byTest[q.test_id] || []).push(q);
   const perTest = {};
   for (const t of tests) perTest[t.id] = testMetrics(byTest[t.id] || [], t.total);
-  return { perTest, trend: trendPoints(tests, byTest), subjects: subjectBreakdown(questions) };
+  const ordered = tests.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)));
+  const last = {};
+  for (const t of ordered) {
+    const m = perTest[t.id];
+    m.conclusions = testConclusions(byTest[t.id] || [], m, t.type, last[t.type] || null);
+    if (m.entered) last[t.type] = { name: t.name, metrics: m };
+  }
+  // One block for all tests together, and one per test type.
+  const byType = {};
+  for (const type of ["all", ...TEST_TYPES]) {
+    const group = type === "all" ? ordered : ordered.filter((t) => t.type === type);
+    const subjects = subjectAnalysis(group.flatMap((t) => byTest[t.id] || []));
+    byType[type] = {
+      trend: trendPoints(group, byTest), subjects,
+      conclusions: groupConclusions(group.map((t) => ({ test: t, metrics: perTest[t.id] })), subjects, type === "all" ? "test" : type),
+    };
+  }
+  return { perTest, trend: byType.all.trend, subjects: subjectBreakdown(questions), byType };
 }
 
 // ---- demo data (used by scripts/gt-seed.mjs) ----

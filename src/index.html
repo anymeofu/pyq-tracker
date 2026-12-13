@@ -92,6 +92,8 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .gcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.gcard b{display:block;font-size:28px}.gcard span{font-size:16px;color:var(--mute)}
 .gbar{display:flex;align-items:center;gap:10px;margin:8px 0}.gbl{width:92px;font-size:16px;font-weight:600}.gbt{flex:1;background:var(--soft);border-radius:8px;height:22px;overflow:hidden}.gbf{height:100%}.gbf.c{background:var(--grn)}.gbf.w{background:var(--red)}.gbf.s{background:var(--mute)}.gbn{width:40px;text-align:right;font-weight:600}
+.gcon{margin:6px 0 0;padding-left:18px;line-height:1.5}.gcon li{margin-bottom:6px}
+.gsubj{padding:10px 0;border-top:1px solid var(--line)}
 .gleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:16px}.gleg i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
 .gscroll{overflow-x:auto}.gtbl{border-collapse:collapse;width:100%;font-size:16px}.gtbl th,.gtbl td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 .kh{display:none}@media (hover:hover){.kh{display:inline;opacity:.6;margin-left:8px;font-size:16px}}
@@ -1325,16 +1327,18 @@ function gtBulkPlan(list){
   });
   return out;
 }
+function gtConclusions(lines){
+  return lines&&lines.length?'<div class="card"><div class="gh2">Conclusions</div><ul class="gcon">'+lines.map(l=>"<li>"+esc(l)+"</li>").join("")+"</ul></div>":"";
+}
 function gtBar(label,n,total,cls){return '<div class="gbar"><div class="gbl">'+esc(label)+'</div><div class="gbt"><div class="gbf '+cls+'" style="width:'+(total?Math.round(100*n/total):0)+'%"></div></div><div class="gbn">'+n+"</div></div>"}
 function gtResults(t){
   const m=G.sum&&G.sum.perTest[t.id];
   if(!m||!m.entered)return '<div class="empty">Nothing entered yet</div>';
   const cards=[["Marks (4×right − wrong)",m.marks],["If recoverable flipped",m.projected],["Recoverable marks","+"+m.recoverableMarks],["Unrecoverable (Gap + Never)",m.unrecoverable],
     ["Sure-accuracy",gtPct(m.sureAccuracy)+(m.sureMarked?" of "+m.sureMarked:"")],["Guess-yield",gtPct(m.guessYield)+(m.guessMarked?" of "+m.guessMarked:"")]];
-  const gy=m.guessYield==null?"No guesses marked.":m.guessYield>=0.2?"Guessing is paying off ("+gtPct(m.guessYield)+").":"Guessing loses marks here ("+gtPct(m.guessYield)+").";
   const cls=t=>t[0]==="C"?"c":t[0]==="W"?"w":"s";
   return '<div class="gcards">'+cards.map(c=>'<div class="gcard"><b>'+c[1]+"</b><span>"+c[0]+"</span></div>").join("")+"</div>"
-   +'<div class="card"><div class="gt2">NEET PG is +4 / −1, so guessing pays off at 20% or better. '+gy+"</div></div>"
+   +gtConclusions(m.conclusions)
    +'<div class="card"><div class="gh2">Tags</div>'+GT_ALL.map(tg=>gtBar(tg,m.tagCounts[tg],m.total,cls(tg))).join("")
    +(m.untagged?'<div class="gt2">'+m.untagged+" entered question"+(m.untagged===1?"":"s")+" still without a tag.</div>":"")
    +(m.entered<m.total?'<div class="gt2">'+(m.total-m.entered)+" question"+(m.total-m.entered===1?"":"s")+" not entered yet.</div>":"")+"</div>"
@@ -1356,8 +1360,11 @@ function gtRows(t){
 }
 const GT_SER=[["notes","W-Notes %","#c0392b"],["silly","W-Silly %","#e67e22"],["fifty","W-5050 %","#8e44ad"],["gap","W-Gap %","#7f8c8d"],["sureAccuracy","Sure-accuracy %","#2f9e63"],["guessYield","Guess-yield %","#2980b9"]];
 function gtTrend(){
-  const tr=(G.sum&&G.sum.trend)||[];
-  if(!tr.length)return '<div class="empty">No tests yet</div>';
+  const type=G.type||"all";
+  const group=(G.sum&&G.sum.byType&&G.sum.byType[type])||{trend:[],conclusions:[],subjects:[]};
+  const filter='<div class="gseg">'+[["all","All"],["GT","GT"],["daily test","Daily"],["subject test","Subject"]].map(x=>'<button class="gb'+(type===x[0]?" on":"")+'" data-act="type" data-v="'+x[0]+'">'+x[1]+"</button>").join("")+"</div>";
+  const tr=group.trend;
+  if(!tr.length)return filter+'<div class="empty">No tests of this kind yet</div>';
   const W=340,H=200,px=i=>tr.length<2?W/2:20+i*(W-40)/(tr.length-1),py=v=>H-10-(v/100)*(H-30);
   const lines=GT_SER.map(s=>{
     const pts=tr.map((p,i)=>p[s[0]]==null?null:[px(i),py(p[s[0]])]);
@@ -1367,10 +1374,11 @@ function gtTrend(){
   const grid=[0,25,50,75,100].map(v=>'<line x1="20" x2="'+(W-20)+'" y1="'+py(v)+'" y2="'+py(v)+'" stroke="var(--line)"/><text x="0" y="'+(py(v)+4)+'" font-size="11" fill="var(--mute)">'+v+"</text>").join("");
   const legend='<div class="gleg">'+GT_SER.map(s=>'<span><i style="background:'+s[2]+'"></i>'+s[1]+"</span>").join("")+"</div>";
   const rows=tr.map((p,i)=>'<tr><td>'+(i+1)+". "+esc(p.name)+"</td>"+GT_SER.map(s=>"<td>"+(p[s[0]]==null?"–":Math.round(p[s[0]])+"%")+"</td>").join("")+"</tr>").join("");
-  const subj=((G.sum&&G.sum.subjects)||[]).map(s=>"<tr><td>"+esc(s.subject)+"</td><td>"+s.wrong+"</td><td>"+s.recoverable+"</td></tr>").join("");
-  return '<div class="card"><div class="gh2">Across tests (oldest to newest)</div><svg viewBox="0 0 '+W+" "+H+'" style="width:100%;height:auto">'+grid+lines+"</svg>"+legend+"</div>"
+  const subj=group.subjects.map(s=>'<div class="gsubj"><div class="gt1">'+esc(s.subject)+'</div><div class="gt2">'+s.total+" asked · "+s.correct+" right · "+s.wrong+" wrong · "+s.skipped+" skipped · "+s.recoverable+" recoverable</div>"
+    +'<ul class="gcon">'+s.conclusions.map(l=>"<li>"+esc(l)+"</li>").join("")+"</ul></div>").join("");
+  return filter+gtConclusions(group.conclusions)+'<div class="card"><div class="gh2">Across tests (oldest to newest)</div><svg viewBox="0 0 '+W+" "+H+'" style="width:100%;height:auto">'+grid+lines+"</svg>"+legend+"</div>"
    +'<div class="card gscroll"><table class="gtbl"><tr><th>Test</th>'+GT_SER.map(s=>"<th>"+s[1].replace(" %","")+"</th>").join("")+"</tr>"+rows+"</table></div>"
-   +'<div class="card"><div class="gh2">By subject, worst first</div>'+(subj?'<table class="gtbl"><tr><th>Subject</th><th>Wrong</th><th>Recoverable</th></tr>'+subj+"</table>":'<div class="gt2">No wrong answers yet.</div>')+"</div>";
+   +'<div class="card"><div class="gh2">Subject-wise analysis, most wrong first</div>'+(subj||'<div class="gt2">No questions entered yet.</div>')+"</div>";
 }
 function gtFixItem(q){
   const t=G.tests.find(x=>x.id===q.test_id);
@@ -1439,6 +1447,7 @@ $("gtBody").onclick=async e=>{
   const el=e.target.closest("[data-act]");if(!el)return;
   const act=el.dataset.act,v=el.dataset.v;
   if(act==="tab"){G.tab=v;if(v!=="data")await gtLoad(true);gtRender();return}
+  if(act==="type"){G.type=v;gtRender();return}
   if(act==="open"){G.cur=v;G.sub="fast";const list=qsOf(v);G.qi=Math.max(0,list.findIndex(gtNeeds));G.bulk={mode:"W",marks:{}};gtRender();window.scrollTo(0,0);return}
   if(act==="back"){G.cur=null;await gtLoad(true);return}
   if(act==="sub-tab"){G.sub=v;if(v==="res")await gtLoad(true);else gtRender();return}

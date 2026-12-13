@@ -47,7 +47,7 @@ All routes are on the Worker. Bodies and responses are JSON. Errors return `{ "e
 
 | Route | Method | What |
 |---|---|---|
-| `/api/gt/data` | GET | `{ tests, questions, summary, testTypes }`. Creates the GT tabs on first call. `summary` has per-test metrics, trend points and the subject breakdown |
+| `/api/gt/data` | GET | `{ tests, questions, summary, testTypes }`. Creates the GT tabs on first call. `summary` has per-test metrics and conclusions, plus `byType` (all, GT, daily test, subject test) with trend points, subject analysis and conclusions |
 | `/api/gt/test` | POST | `{ name, date, type, total, notes }`: create a test and its blank question rows |
 | `/api/gt/test/edit` | POST | `{ id, name, date, type, notes }` |
 | `/api/gt/test/delete` | POST | `{ id }`: delete the test and its questions |

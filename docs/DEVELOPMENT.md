@@ -11,8 +11,9 @@ src/index.js        ~750 lines. Google auth (service-account JWT), Sheets helper
 src/index.html      ~1500 lines. All markup, CSS and JS in one file. Sections in the script:
                     cache + api(), login, Add form + reference picker, Review (Topics / Subjects /
                     Sheet views, exam views), Log, Stats, Settings, GT Tracker, init.
+src/pyq-data.js     Chill mode data: INI PYQ topics tagged with the exams they were asked in.
 src/gt-core.js      GT constants, validation, metrics, demo data. No I/O.
-test/               node:test tests for gt-core.
+test/               node:test tests for gt-core and pyq-data.
 scripts/            backup.mjs, gt-seed.mjs
 ```
 
@@ -31,6 +32,7 @@ Before every deploy, syntax-check the page script (a stray character breaks the 
 node --check src/index.js
 python3 -c "import re;s=open('src/index.html').read();open('/tmp/page.js','w').write('\n'.join(re.findall(r'<script>(.*?)</script>',s,re.S)))" && node --check /tmp/page.js
 node --test test/gt-core.test.mjs
+node --test test/pyq-data.test.mjs
 ```
 
 ## Conventions
@@ -52,6 +54,14 @@ node --test test/gt-core.test.mjs
 8. **GT rules live in `src/gt-core.js` only.** Change them there and update `test/gt-core.test.mjs`.
 
 ## Tests
+
+### Adding a subject to Chill mode
+
+Data lives in `src/pyq-data.js`. Marrow's Schema screen can be filtered by exam and by subject. For one subject, take one screenshot per exam (AIIMS 2017, 2018, 2019, then INICET 2020 to 2026), then:
+
+1. Add a block under `RAW` with the subject name used in your sheet (`SUBJECT_ALIASES` maps Marrow's names, for example Paediatrics to Pediatrics). Each exam is a list of `[topic, Marrow count]`. Copy topic names exactly, and keep one spelling per topic across exams.
+2. Add `SECTION_HINTS` for the topics whose section is obvious. Use only sections that exist in the Sections tab. Leave the rest out.
+3. Add the expected topic counts per exam to `test/pyq-data.test.mjs` and run `node --test test/pyq-data.test.mjs`.
 
 `node --test test/gt-core.test.mjs` covers marks, recoverable marks and projection, Sure-accuracy and Guess-yield denominators, empty-test ratios, tag validation, subject breakdown order, fix-list filters, trend order, and the demo data.
 

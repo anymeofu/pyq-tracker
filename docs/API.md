@@ -18,6 +18,7 @@ All routes are on the Worker. Bodies and responses are JSON. Errors return `{ "e
 | Route | Method | What |
 |---|---|---|
 | `/api/ping` | GET | Check the login |
+| `/api/pyq` | GET | `{ exams, subjects }`: the Chill mode PYQ topics. Each topic has `t` (name), `n` (Marrow count), `sec` (suggested section) and `e` (indexes into `exams`). Same for every profile |
 | `/api/options` | GET | `{ subjects, sections, topics, exams, gt, admin }` for the forms |
 | `/api/tracker` | GET | `{ rows, flags, cfg, forced }`: Tracker A2:S2000, Weak flags, cut-offs, manual subject / section colours |
 | `/api/log` | POST | Add a Log entry. Validates, snaps spellings, returns a `note` if it changed any |

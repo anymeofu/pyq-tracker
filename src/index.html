@@ -94,6 +94,11 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .gbar{display:flex;align-items:center;gap:10px;margin:8px 0}.gbl{width:92px;font-size:16px;font-weight:600}.gbt{flex:1;background:var(--soft);border-radius:8px;height:22px;overflow:hidden}.gbf{height:100%}.gbf.c{background:var(--grn)}.gbf.w{background:var(--red)}.gbf.s{background:var(--mute)}.gbn{width:40px;text-align:right;font-weight:600}
 .gcon{margin:6px 0 0;padding-left:18px;line-height:1.5}.gcon li{margin-bottom:6px}
 .gsubj{padding:10px 0;border-top:1px solid var(--line)}
+#chList{max-height:360px;overflow:auto;margin-top:8px}
+.chrow{padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}.chrow .gt1{font-size:16px}.chrow .gt2{font-size:13px}
+.chys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chy{font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.chy.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .gleg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:16px}.gleg i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
 .gscroll{overflow-x:auto}.gtbl{border-collapse:collapse;width:100%;font-size:16px}.gtbl th,.gtbl td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 .kh{display:none}@media (hover:hover){.kh{display:inline;opacity:.6;margin-left:8px;font-size:16px}}
@@ -220,6 +225,13 @@ nav button.on{color:var(--accent);background:var(--soft)}
   </header>
 
   <section id="v-add">
+    <div class="card hide" id="chillCard">
+      <div class="gh2">Chill mode</div>
+      <div class="hint" style="margin:-6px 0 8px">Pick a PYQ topic. Its exam and year are already known. Tap a year to use that one.</div>
+      <div class="row"><div><label class="f">Subject</label><select id="chSub"></select></div><div><label class="f">Asked in</label><select id="chYear"></select></div></div>
+      <input type="text" id="chQ" placeholder="Search topics" autocomplete="off" style="margin-top:10px">
+      <div id="chList"></div>
+    </div>
     <div class="card">
       <label class="f">Subject</label>
       <select id="subject"></select>
@@ -478,7 +490,7 @@ function fillSubjects(){gtNav();
   $("subject").innerHTML=opts.subjects.map(s=>"<option>"+s+"</option>").join("");
   $("fsub").innerHTML='<option value="">All subjects</option>'+opts.subjects.map(s=>"<option>"+s+"</option>").join("");
   const last=localStorage.getItem("pyq_subject");if(last&&opts.subjects.includes(last))$("subject").value=last;
-  fillLists();fillExams();
+  fillLists();fillExams();applyChill();
 }
 function fillLists(){
   const s=$("subject").value;
@@ -520,6 +532,52 @@ $("topic").oninput=()=>{
   if(m&&m.section)$("section").value=m.section;
 };
 document.addEventListener("change",e=>{if(e.target.name==="result"||e.target.name==="exam")syncForm()});
+
+// ---------- Chill mode: PYQ topics already tagged with the exam they were asked in ----------
+let chill=null;
+const chillOn=()=>localStorage.getItem("pyq_chill")==="1";
+const chShort=r=>r.replace("INICET","INI").replace(/ 20(\d\d)$/," $1");
+async function applyChill(){
+  $("chillCard").classList.toggle("hide",!chillOn());
+  if(!chillOn()||!opts)return;
+  if(!chill){try{chill=await api("/api/pyq")}catch(e){return toast(e.message)}}
+  const subs=Object.keys(chill.subjects).filter(s=>opts.subjects.includes(s));
+  const cur=$("chSub").value||$("subject").value;
+  $("chSub").innerHTML=subs.map(s=>"<option value=\""+esc(s)+"\""+(s===cur?" selected":"")+">"+esc(s)+" ("+chill.subjects[s].length+")</option>").join("");
+  const y=$("chYear").value;
+  $("chYear").innerHTML='<option value="">All years</option>'+chill.exams.map((e,i)=>'<option value="'+i+'"'+(String(i)===y?" selected":"")+">"+esc(e.ref)+"</option>").join("");
+  chillRender();
+}
+function chillRender(){
+  if(!chill)return;
+  const list=chill.subjects[$("chSub").value]||[],yi=$("chYear").value,q=$("chQ").value.trim().toLowerCase();
+  const rows=list.filter(t=>(yi===""||t.e.includes(+yi))&&(!q||t.t.toLowerCase().includes(q)));
+  $("chList").innerHTML=(rows.map(t=>{const i=list.indexOf(t);
+    return '<div class="chrow" data-t="'+i+'"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec)+" · ":"")+"asked "+t.e.length+" time"+(t.e.length===1?"":"s")+" · Marrow "+t.n+"</div>"
+      +'<div class="chys">'+t.e.map(e=>'<button class="chy'+(String(e)===yi?" on":"")+'" data-t="'+i+'" data-e="'+e+'">'+esc(chShort(chill.exams[e].ref))+"</button>").join("")+"</div></div>"}).join(""))
+    ||'<div class="empty">No topics match</div>';
+}
+function chillPick(i,ei){
+  const sub=$("chSub").value,t=chill.subjects[sub][i],ex=chill.exams[ei];
+  const en=examNames().find(n=>n===ex.exam)||examNames().find(n=>/ini/i.test(n));
+  if(!en)return toast("Add an INI-CET exam in Settings first");
+  $("subject").value=sub;localStorage.setItem("pyq_subject",sub);fillLists();
+  $("topic").value=t.t;
+  const m=(opts.topics[sub]||[]).find(x=>x.topic.toLowerCase()===t.t.toLowerCase());
+  $("section").value=(m&&m.section)||t.sec;
+  const r=[...document.querySelectorAll('input[name="exam"]')].find(x=>x.value===en);if(r)r.checked=true;
+  syncForm();
+  $("ref").value=ex.ref;$("ref").dataset.auto="0";mainRP.read();
+  toast("Filled: "+t.t+" · "+ex.ref+($("section").value?"":". Pick a section."));
+  $("result").scrollIntoView({behavior:"smooth",block:"center"});
+}
+$("chSub").onchange=$("chYear").onchange=chillRender;
+$("chQ").oninput=chillRender;
+$("chList").onclick=e=>{
+  const chip=e.target.closest(".chy"),row=e.target.closest(".chrow");if(!row)return;
+  const list=chill.subjects[$("chSub").value],t=list[+row.dataset.t],yi=$("chYear").value;
+  chillPick(+row.dataset.t,chip?+chip.dataset.e:(yi!==""?+yi:t.e[t.e.length-1]));
+};
 
 $("save").onclick=async()=>{
   const b={subject:$("subject").value,topic:$("topic").value.trim(),section:$("section").value.trim(),
@@ -1028,6 +1086,8 @@ function renderSettings(){
     +'<div class="themes">'+window.PYQ_THEMES.map(t=>'<button class="theme'+(t.id===curTheme?" on":"")+'" data-t="'+t.id+'">'
       +'<span class="sw" style="'+(t.v?"background:"+t.v[0]+";border-color:"+t.v[4]:"background:linear-gradient(135deg,#f6f5f2 50%,#141311 50%);border-color:#999")+'">'+(t.v?'<i style="background:'+t.v[5]+'"></i><b style="background:'+t.v[2]+'"></b>':"")+"</span>"
       +'<span class="tn">'+esc(t.name)+"</span></button>").join("")+"</div></div>"
+    +'<div class="card"><label class="f">Chill mode</label><div class="hint" style="margin:-2px 0 10px">Adds a PYQ topic picker on the Add screen. Topics come with the exam and year they were asked in, so you do not type them. Saved on this device only. So far: INI ENT, AIIMS 2017 to INICET 2026.</div>'
+    +'<div class="seg" id="chillSeg"><input type="radio" name="chill" id="chill1" value="1"'+(chillOn()?" checked":"")+'><label for="chill1">On</label><input type="radio" name="chill" id="chill0" value="0"'+(chillOn()?"":" checked")+'><label for="chill0">Off</label></div></div>'
     +WEIGHT_GROUPS.map((g,gi)=>'<div class="card"><label class="f">'+g.title+'</label><div class="hint" style="margin:-2px 0 4px">'+g.hint+'</div>'
       +g.idx.filter(i=>settings.weights[i]).map(i=>'<label class="f" style="margin-top:12px;text-transform:none;letter-spacing:0;font-size:13px">'+esc(settings.weights[i].label)+'</label><input type="text" inputmode="decimal" data-i="'+i+'" class="wInput" value="'+settings.weights[i].value+'">').join("")
       +(gi===WEIGHT_GROUPS.length-1?'<button class="btn" id="saveWeights" style="margin-top:14px">Save all weights</button><div class="hint">These are the exact numbers your Tracker formulas read from Guide!B16:B30. Saving re-scores every topic immediately.</div>':"")
@@ -1125,6 +1185,7 @@ function renderSettings(){
   document.querySelector(".themes").onclick=e=>{const b=e.target.closest(".theme");if(!b)return;
     localStorage.setItem("pyq_theme",b.dataset.t);window.applyTheme(b.dataset.t);
     document.querySelectorAll(".theme").forEach(x=>x.classList.toggle("on",x===b))};
+  $("chillSeg").onchange=e=>{localStorage.setItem("pyq_chill",e.target.value);applyChill();toast(e.target.value==="1"?"Chill mode on. See the Add screen.":"Chill mode off")};
   $("logoutBtn").onclick=logout;
   $("exportLog").onclick=async()=>{
     try{

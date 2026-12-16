@@ -1,4 +1,5 @@
 import page from "./index.html";
+import { buildPyq } from "./pyq-data.js";
 import { GT_TESTS_TAB, GT_Q_TAB, GT_TEST_HEADER, GT_Q_HEADER, TEST_TYPES, MAX_QUESTIONS, validateQuestion, buildSummary } from "./gt-core.js";
 
 
@@ -143,6 +144,9 @@ function buildEntryValues(b, examNames) {
     ]],
   };
 }
+
+// Chill mode data: PYQ topics already tagged with the exams they were asked in (see src/pyq-data.js).
+const PYQ = buildPyq();
 
 async function handleOptions(ctx) {
   const data = await sheets(ctx, "/values:batchGet?ranges=Sections!A2:B400&ranges=Tracker!A2:C2000&ranges=" + encodeURIComponent(SUBJECTS_RANGE) + "&ranges=" + encodeURIComponent(EXAMS_RANGE));
@@ -725,6 +729,7 @@ export default {
         if (url.pathname === "/api/gt/restore") return await handleGtRestore(ctx, b);
         return json({ error: "Not found" }, 404);
       }
+      if (url.pathname === "/api/pyq") return json(PYQ);
       if (url.pathname === "/api/options") return await handleOptions(ctx);
       if (url.pathname === "/api/tracker") return await handleTracker(ctx);
       if (url.pathname === "/api/log" && request.method === "POST") return await handleLog(ctx, await request.json());

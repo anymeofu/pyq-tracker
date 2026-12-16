@@ -27,6 +27,17 @@ Log one question.
 
 Behind the scenes the Worker keeps spelling consistent: a topic typed with different capitals or under another section is **snapped to the first spelling** already in the sheet, and you get a short note. This stops duplicate rows in the Tracker.
 
+### Chill mode (optional)
+
+Turn it on in Settings. The Add screen then gets a **PYQ topic picker** at the top. Each topic already knows which INI exams it was asked in, so you do not type the exam or the reference.
+
+- Pick a subject, optionally an exam year, or search by name.
+- Tap a topic to fill the form below (subject, topic, section, exam = INI-CET, reference). It uses the **latest** year the topic was asked. Tap a year chip to use that year instead.
+- Then choose Right or Wrong and save as usual. Chill mode only fills the form. It never saves for you.
+- If the topic is already in your sheet, your own section is used. Otherwise a suggested section is filled when it is obvious, and you are asked to pick one when it is not.
+- References look like `AIIMS 2017` or `INICET 2024`. Marrow gives the year only, so there is no May/Nov. A reference you typed with a session (`INICET 2024 Nov`) counts as a different repeat from `INICET 2024`.
+- Loaded so far: **ENT** (89 topics, AIIMS 2017 to INICET 2026). See [DEVELOPMENT.md](DEVELOPMENT.md) to add a subject.
+
 ## Review
 
 Three views (tabs inside Review):

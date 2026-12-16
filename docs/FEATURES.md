@@ -27,23 +27,26 @@ Log one question.
 
 Behind the scenes the Worker keeps spelling consistent: a topic typed with different capitals or under another section is **snapped to the first spelling** already in the sheet, and you get a short note. This stops duplicate rows in the Tracker.
 
-### Chill mode (optional)
+### Log mode and Unlog mode
 
-Turn it on in Settings. You get two things: a **PYQ data tab** and a **PYQ topic picker** on the Add screen.
+Choose in Settings (saved on this device only).
 
-**PYQ tab (read only, no entering).** Pick a subject, then:
-- **Most repeats:** topics ranked by how many exams they were asked in, with a bar and every exam it appeared in (`AIIMS 17`, `INI 21`, and so on). Filter to All, 2+ exams or 3+ exams.
-- **By year:** topics per exam as bars. Tap an exam to see its topics, and the other exams each one came back in.
-- A repeat is one exam where the topic was asked, the same rule the Tracker uses.
-
-**Topic picker on Add.** Each topic already knows which INI exams it was asked in, so you do not type the exam or the reference.
-
+**Log mode** is the usual app. The Add screen also has a **PYQ topic picker** (switch it off in Settings if you do not want it). Each topic already knows which exams it was asked in, so you do not type the exam or the reference.
 - Pick a subject, optionally an exam year, or search by name.
-- Tap a topic to fill the form below (subject, topic, section, exam = INI-CET, reference). It uses the **latest** year the topic was asked. Tap a year chip to use that year instead.
-- Then choose Right or Wrong and save as usual. Chill mode only fills the form. It never saves for you.
+- Tap a topic to fill the form below (subject, topic, section, exam, reference). It uses the **latest** year the topic was asked. Tap a year chip to use that year instead.
+- Then choose Right or Wrong and save as usual. The picker only fills the form. It never saves for you.
 - If the topic is already in your sheet, your own section is used. Otherwise a suggested section is filled when it is obvious, and you are asked to pick one when it is not.
 - References look like `AIIMS 2017` or `INICET 2024`. Marrow gives the year only, so there is no May/Nov. A reference you typed with a session (`INICET 2024 Nov`) counts as a different repeat from `INICET 2024`.
-- Loaded so far: **ENT** (89 topics, AIIMS 2017 to INICET 2026). See [DEVELOPMENT.md](DEVELOPMENT.md) to add a subject.
+
+**Unlog mode** has nothing to enter. The Add and Log tabs are hidden and a **PYQ** tab takes their place and opens first. It shows data only, plus manual colours:
+- **Filters:** subject, exam (All, INI-CET, and NEET once its data is loaded), exam year, and the colour you marked.
+- **Most repeats:** topics ranked by how many exams they were asked in, with a bar and every exam it appeared in (`AIIMS 17`, `INI 21`, and so on). Show All, 2+ exams or 3+ exams. The ranking follows the filters, so picking NEET ranks by NEET repeats only.
+- **By year:** topics per exam as bars. Tap an exam to see its topics, and the other exams each one came back in.
+- **Red, Yellow, Green** buttons on every topic. Tap one to mark the topic, tap it again to clear. Marks are saved in a **PYQ Marks** tab in your own sheet (created the first time you mark something), so they are in your backups and checkpoints.
+- Counts of Red, Yellow, Green and not-marked topics for the current filter.
+- A repeat is one exam where the topic was asked, the same rule the Tracker uses.
+
+Loaded so far: **INI ENT** (89 topics, AIIMS 2017 to INICET 2026). See [DEVELOPMENT.md](DEVELOPMENT.md) to add a subject or NEET.
 
 ## Review
 

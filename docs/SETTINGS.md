@@ -7,8 +7,8 @@ Three places hold settings: the app's **Settings tab**, the **Guide tab** of eac
 ### Colour theme
 12 themes at the top of Settings: Auto (follows the phone), Clean light, Sepia, Ocean, Mint, Rose, Lavender, Dark, Midnight blue, Forest, Sunset, Black (AMOLED). Saved **on this device only** (`localStorage` key `pyq_theme`), not in the sheet. Themes are defined in `window.PYQ_THEMES` in the `<head>` of `src/index.html` (id, name, dark flag, 8 colours: background, card, text, muted, line, accent, accent text, soft). To add one, add a row there.
 
-### Chill mode
-On or Off, under the colour theme. Saved **on this device only** (`localStorage` key `pyq_chill`). On adds a **PYQ** tab to the bottom bar (read-only data: most repeats and years) and a PYQ topic picker on the Add screen. See [FEATURES.md](FEATURES.md#chill-mode-optional).
+### Mode
+**Log mode** (the usual app) or **Unlog mode** (a PYQ data tab with manual Red, Yellow, Green; Add and Log are hidden). Saved **on this device only** (`localStorage` key `pyq_mode`). Below it, **PYQ topic picker on the Add screen** On or Off (`pyq_picker`), used in Log mode. See [FEATURES.md](FEATURES.md#log-mode-and-unlog-mode).
 
 ### Weights and cut-offs
 Saved to the sheet's **Guide** tab, cells `B16:B30`. The app refuses to save if `A16` is not the label `GT mistake weight` (this protects against an edited Guide tab).
@@ -106,4 +106,4 @@ In `src/index.js`: `DEFAULT_SUBJECTS`, `ATTEMPTS`, `RESULTS`, `NODES`, `COLOURS`
 In `src/index.html`: `TEMPLATE_ID` (the sheet new users are told to copy).
 
 ### Browser storage
-`pyq_profile`, `pyq_key` (login), `pyq_theme`, `pyq_chill`, `pyq_subject` (last subject), `pyq_examView`, `pyq_exploreSort`, `pyq_gopen` (open groups in the Sheet view), and the cache keys `pyqc:<profile>:<name>`.
+`pyq_profile`, `pyq_key` (login), `pyq_theme`, `pyq_mode`, `pyq_picker`, `pyq_subject` (last subject), `pyq_examView`, `pyq_exploreSort`, `pyq_gopen` (open groups in the Sheet view), and the cache keys `pyqc:<profile>:<name>`.

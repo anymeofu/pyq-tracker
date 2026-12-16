@@ -55,13 +55,15 @@ node --test test/pyq-data.test.mjs
 
 ## Tests
 
-### Adding a subject to Chill mode
+### Adding a subject, or NEET, to the PYQ data
 
-Data lives in `src/pyq-data.js`. Marrow's Schema screen can be filtered by exam and by subject. For one subject, take one screenshot per exam (AIIMS 2017, 2018, 2019, then INICET 2020 to 2026), then:
+Data lives in `src/pyq-data.js`. Marrow's Schema screen can be filtered by exam and by subject. For one subject, take one screenshot per exam, then:
 
 1. Add a block under `RAW` with the subject name used in your sheet (`SUBJECT_ALIASES` maps Marrow's names, for example Paediatrics to Pediatrics). Each exam is a list of `[topic, Marrow count]`. Copy topic names exactly, and keep one spelling per topic across exams.
 2. Add `SECTION_HINTS` for the topics whose section is obvious. Use only sections that exist in the Sections tab. Leave the rest out.
 3. Add the expected topic counts per exam to `test/pyq-data.test.mjs` and run `node --test test/pyq-data.test.mjs`.
+
+**NEET:** add one entry per year to `PYQ_EXAMS`, for example `{ ref: "NEET PG 2025", year: 2025, exam: "NEET" }`. `exam` must match the exam name in the sheet's Exams tab, and it becomes a filter button in Unlog mode. Then add `"NEET PG 2025": [...]` under each subject in `RAW`. Keep each family oldest first. Update the exam-count test (it expects 10 exams today).
 
 `node --test test/gt-core.test.mjs` covers marks, recoverable marks and projection, Sure-accuracy and Guess-yield denominators, empty-test ratios, tag validation, subject breakdown order, fix-list filters, trend order, and the demo data.
 

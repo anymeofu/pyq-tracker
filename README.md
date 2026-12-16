@@ -94,7 +94,7 @@ flowchart LR
 - 🏷️ **Exams and weightage:** add AIIMS or any exam and give it a weight
 - 💾 **Backup checkpoint:** locks in today's version of your sheet forever
 - 📤 **Export / import CSV**
-- 😌 **Chill mode:** a read-only PYQ tab (most repeated topics and the years they came back) plus a topic picker that fills in exam and year for you (INI ENT so far)
+- 😌 **Log mode / Unlog mode:** Log mode adds a PYQ topic picker (exam and year fill in for you). Unlog mode is data only: most repeated PYQ topics, filters by exam and year, and manual Red / Yellow / Green (INI ENT so far, NEET later)
 - 🎨 **12 colour themes:** Auto, Clean light, Sepia, Ocean, Mint, Rose, Lavender, Dark, Midnight blue, Forest, Sunset, AMOLED black
 - 👤 Profile name and your own password
 

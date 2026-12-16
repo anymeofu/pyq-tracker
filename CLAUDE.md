@@ -40,6 +40,12 @@ A mock-test tracker inside the app (GT tab in the bottom nav). Only profiles wit
 - Backups: `scripts/backup.mjs` saves the GT tabs inside each sheet's xlsx/json and also writes `<name>.gt-backup.json` (the app's own restore format) for sheets that have GT. In-app Data tab: CSV, JSON backup/restore, checkpoint button.
 - Demo data: `node scripts/gt-seed.mjs` adds 5 tests named "DEMO …"; `--remove` deletes them. Never touch tests that are not named DEMO: they are real data.
 
+### PYQ data, Log mode and Unlog mode
+
+- `src/pyq-data.js` holds INI PYQ topics tagged with the exams they were asked in (ENT so far). The Worker serves it at `GET /api/pyq`. Tests: `node --test test/pyq-data.test.mjs`. See `docs/DEVELOPMENT.md` to add a subject or NEET.
+- The mode (`pyq_mode`: log or unlog) and the Add-screen picker (`pyq_picker`) are saved per device in the browser, not in the sheet.
+- Unlog mode's manual Red / Yellow / Green marks live in an optional **PYQ Marks** tab of the profile's own sheet (A Subject, B Topic, C Colour, D Updated), created on the first mark. Routes: `GET /api/pyq/marks`, `POST /api/pyq/mark`. Not part of the identical core structure.
+
 ### Users and admin
 
 KV `profiles` entries: `{name, sheetId, passHash, admin?, gt?}`. `admin: true` is set by hand in KV (never from the app). Admins get `/api/admin/users` and `/api/admin/user` (reset anyone's password, switch `gt`) and **Settings → Admin: users**. Normal users can only change their own password. The old setup-key password-reset route was removed on purpose. KV is eventually consistent (a change can take about a minute to show). Admin forgot their password: write a new SHA-256 hex into their `passHash` with `wrangler kv key put`.

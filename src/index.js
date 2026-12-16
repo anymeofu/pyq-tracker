@@ -148,6 +148,60 @@ function buildEntryValues(b, examNames) {
 // Chill mode data: PYQ topics already tagged with the exams they were asked in (see src/pyq-data.js).
 const PYQ = buildPyq();
 
+// ---- PYQ marks (Unlog mode): a manual Red / Yellow / Green per PYQ topic, kept in the profile's own sheet ----
+// The tab is created the first time a mark is saved, so a sheet that never uses it does not have it.
+const MARKS_TAB = "PYQ Marks";
+const MARKS_HEADER = ["Subject", "Topic", "Colour", "Updated"];
+const marksEnsured = new Set();
+const marksRange = (a, b) => encodeURIComponent("'" + MARKS_TAB + "'!" + a + (b ? ":" + b : ""));
+
+async function marksEnsure(ctx) {
+  const meta = await sheets(ctx, "?fields=sheets.properties.title");
+  if (!meta.sheets.some((x) => x.properties.title === MARKS_TAB)) {
+    await sheets(ctx, ":batchUpdate", { method: "POST", body: JSON.stringify({ requests: [
+      { addSheet: { properties: { title: MARKS_TAB, gridProperties: { rowCount: 3000, columnCount: MARKS_HEADER.length, frozenRowCount: 1 } } } },
+    ] }) });
+    await sheets(ctx, "/values/" + marksRange("A1", "D1") + "?valueInputOption=RAW", { method: "PUT", body: JSON.stringify({ values: [MARKS_HEADER] }) });
+  }
+  marksEnsured.add(ctx.sheetId);
+}
+
+async function marksRead(ctx) {
+  try {
+    const d = await sheets(ctx, "/values/" + marksRange("A2", "C3000"));
+    return d.values || [];
+  } catch (e) {
+    if (/unable to parse range|not found/i.test(e.message)) return []; // tab not created yet
+    throw e;
+  }
+}
+
+async function handlePyqMarks(ctx) {
+  const rows = await marksRead(ctx);
+  return json({ marks: rows.filter((r) => r[0] && r[1] && ["Red", "Yellow", "Green"].includes(r[2])).map((r) => ({ subject: r[0], topic: r[1], colour: r[2] })) });
+}
+
+async function handlePyqMark(ctx, b) {
+  const subject = String(b.subject || ""), colour = String(b.colour || "");
+  if (!COLOURS.includes(colour)) return json({ error: "Invalid colour" }, 400);
+  const topic = ((PYQ.subjects[subject] || []).find((t) => t.t.toLowerCase() === String(b.topic || "").trim().toLowerCase()) || {}).t;
+  if (!topic) return json({ error: "Unknown PYQ topic" }, 400);
+  const rows = await marksRead(ctx);
+  const idx = rows.findIndex((r) => r && r[0] === subject && String(r[1] || "").toLowerCase() === topic.toLowerCase());
+  if (colour === "") {
+    if (idx >= 0) await sheets(ctx, "/values/" + marksRange("A" + (idx + 2), "D" + (idx + 2)) + ":clear", { method: "POST", body: "{}" });
+    return json({ ok: true });
+  }
+  if (!marksEnsured.has(ctx.sheetId)) await marksEnsure(ctx);
+  let at = idx;
+  if (at < 0) { at = rows.findIndex((r) => !r || !r[0]); if (at < 0) at = rows.length; }
+  const row = at + 2;
+  if (row > 3000) return json({ error: "PYQ Marks is full (3000 rows)" }, 400);
+  const date = new Date(Date.now() + 19800000).toISOString().slice(0, 10);
+  await sheets(ctx, "/values/" + marksRange("A" + row, "D" + row) + "?valueInputOption=RAW", { method: "PUT", body: JSON.stringify({ values: [[subject, topic, colour, date]] }) });
+  return json({ ok: true });
+}
+
 async function handleOptions(ctx) {
   const data = await sheets(ctx, "/values:batchGet?ranges=Sections!A2:B400&ranges=Tracker!A2:C2000&ranges=" + encodeURIComponent(SUBJECTS_RANGE) + "&ranges=" + encodeURIComponent(EXAMS_RANGE));
   const sections = {};
@@ -730,6 +784,8 @@ export default {
         return json({ error: "Not found" }, 404);
       }
       if (url.pathname === "/api/pyq") return json(PYQ);
+      if (url.pathname === "/api/pyq/marks") return await handlePyqMarks(ctx);
+      if (url.pathname === "/api/pyq/mark" && request.method === "POST") return await handlePyqMark(ctx, await request.json());
       if (url.pathname === "/api/options") return await handleOptions(ctx);
       if (url.pathname === "/api/tracker") return await handleTracker(ctx);
       if (url.pathname === "/api/log" && request.method === "POST") return await handleLog(ctx, await request.json());

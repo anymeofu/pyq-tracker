@@ -96,6 +96,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .gsubj{padding:10px 0;border-top:1px solid var(--line)}
 .prow{display:flex;gap:10px;padding:12px 2px;border-top:1px solid var(--line)}.prk{min-width:32px;font-weight:700;color:var(--mute);font-size:15px;padding-top:2px}.pmain{flex:1;min-width:0}.pmain .gt1{font-size:16px}.pmain .gt2{font-size:13px}
 .pbar{height:8px;background:var(--soft);border-radius:6px;margin:8px 0 2px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+#v-pyq .gb{min-height:44px;font-size:16px;padding:8px 12px;flex:1 1 28%}
+.mkrow{display:flex;gap:6px;margin-top:10px}.mkb{flex:1;font:inherit;font-size:13px;font-weight:600;padding:7px 4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mute);cursor:pointer}
+.mkb.Red.on{background:var(--red);border-color:var(--red);color:#fff}.mkb.Yellow.on{background:var(--yel);border-color:var(--yel);color:#fff}.mkb.Green.on{background:var(--grn);border-color:var(--grn);color:#fff}
 span.chy{cursor:default;padding:3px 9px}
 #chList{max-height:360px;overflow:auto;margin-top:8px}
 .chrow{padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}.chrow .gt1{font-size:16px}.chrow .gt2{font-size:13px}
@@ -229,7 +232,7 @@ nav button.on{color:var(--accent);background:var(--soft)}
 
   <section id="v-add">
     <div class="card hide" id="chillCard">
-      <div class="gh2">Chill mode</div>
+      <div class="gh2">PYQ topic picker</div>
       <div class="hint" style="margin:-6px 0 8px">Pick a PYQ topic. Its exam and year are already known. Tap a year to use that one.</div>
       <div class="row"><div><label class="f">Subject</label><select id="chSub"></select></div><div><label class="f">Asked in</label><select id="chYear"></select></div></div>
       <input type="text" id="chQ" placeholder="Search topics" autocomplete="off" style="margin-top:10px">
@@ -498,7 +501,7 @@ function fillSubjects(){gtNav();
   $("subject").innerHTML=opts.subjects.map(s=>"<option>"+s+"</option>").join("");
   $("fsub").innerHTML='<option value="">All subjects</option>'+opts.subjects.map(s=>"<option>"+s+"</option>").join("");
   const last=localStorage.getItem("pyq_subject");if(last&&opts.subjects.includes(last))$("subject").value=last;
-  fillLists();fillExams();applyChill();
+  fillLists();fillExams();applyMode(!window.modeInit);window.modeInit=true;
 }
 function fillLists(){
   const s=$("subject").value;
@@ -544,12 +547,22 @@ document.addEventListener("change",e=>{if(e.target.name==="result"||e.target.nam
 // ---------- Chill mode: PYQ topics already tagged with the exam they were asked in ----------
 let chill=null;
 async function chillData(){if(!chill)chill=await api("/api/pyq");return chill}
-const chillOn=()=>localStorage.getItem("pyq_chill")==="1";
+// Two modes, saved on this device. Log mode = the usual app. Unlog mode = nothing to enter: the PYQ data tab with manual colours.
+const modeOf=()=>localStorage.getItem("pyq_mode")==="unlog"?"unlog":"log";
+const pickerOn=()=>modeOf()==="log"&&localStorage.getItem("pyq_picker")!=="0";
+function applyMode(first){
+  const un=modeOf()==="unlog";
+  ["add","log"].forEach(v=>document.querySelector('nav button[data-v="'+v+'"]').classList.toggle("hide",un));
+  $("navPyq").classList.toggle("hide",!un);
+  const cur=(document.querySelector("nav button.on")||{}).dataset;
+  if(un&&(first||(cur&&(cur.v==="add"||cur.v==="log"))))$("navPyq").click();
+  if(!un&&cur&&cur.v==="pyq")document.querySelector('nav button[data-v="add"]').click();
+  applyChill();
+}
 const chShort=r=>r.replace("INICET","INI").replace(/ 20(\d\d)$/," $1");
 async function applyChill(){
-  pyqNav();
-  $("chillCard").classList.toggle("hide",!chillOn());
-  if(!chillOn()||!opts)return;
+  $("chillCard").classList.toggle("hide",!pickerOn());
+  if(!pickerOn()||!opts)return;
   try{await chillData()}catch(e){return toast(e.message)}
   const subs=Object.keys(chill.subjects).filter(s=>opts.subjects.includes(s));
   const cur=$("chSub").value||$("subject").value;
@@ -569,8 +582,8 @@ function chillRender(){
 }
 function chillPick(i,ei){
   const sub=$("chSub").value,t=chill.subjects[sub][i],ex=chill.exams[ei];
-  const en=examNames().find(n=>n===ex.exam)||examNames().find(n=>/ini/i.test(n));
-  if(!en)return toast("Add an INI-CET exam in Settings first");
+  const en=examNames().find(n=>n===ex.exam)||examNames().find(n=>(/neet/i.test(ex.exam)?/neet/i:/ini/i).test(n));
+  if(!en)return toast("Add the exam "+ex.exam+" in Settings first");
   $("subject").value=sub;localStorage.setItem("pyq_subject",sub);fillLists();
   $("topic").value=t.t;
   const m=(opts.topics[sub]||[]).find(x=>x.topic.toLowerCase()===t.t.toLowerCase());
@@ -1096,8 +1109,10 @@ function renderSettings(){
     +'<div class="themes">'+window.PYQ_THEMES.map(t=>'<button class="theme'+(t.id===curTheme?" on":"")+'" data-t="'+t.id+'">'
       +'<span class="sw" style="'+(t.v?"background:"+t.v[0]+";border-color:"+t.v[4]:"background:linear-gradient(135deg,#f6f5f2 50%,#141311 50%);border-color:#999")+'">'+(t.v?'<i style="background:'+t.v[5]+'"></i><b style="background:'+t.v[2]+'"></b>':"")+"</span>"
       +'<span class="tn">'+esc(t.name)+"</span></button>").join("")+"</div></div>"
-    +'<div class="card"><label class="f">Chill mode</label><div class="hint" style="margin:-2px 0 10px">Adds a PYQ topic picker on the Add screen. Topics come with the exam and year they were asked in, so you do not type them. Saved on this device only. So far: INI ENT, AIIMS 2017 to INICET 2026.</div>'
-    +'<div class="seg" id="chillSeg"><input type="radio" name="chill" id="chill1" value="1"'+(chillOn()?" checked":"")+'><label for="chill1">On</label><input type="radio" name="chill" id="chill0" value="0"'+(chillOn()?"":" checked")+'><label for="chill0">Off</label></div></div>'
+    +'<div class="card"><label class="f">Mode</label><div class="hint" style="margin:-2px 0 10px"><b>Log mode</b> is the usual app: you log what you got wrong. <b>Unlog mode</b> has nothing to enter. It shows a PYQ data tab (which topics repeat most, in which exams, with filters) and lets you mark topics Red, Yellow or Green yourself. The mode is saved on this device only. Your marks are saved in your sheet.</div>'
+    +'<div class="seg" id="modeSeg"><input type="radio" name="mode" id="mode1" value="log"'+(modeOf()==="log"?" checked":"")+'><label for="mode1">Log mode</label><input type="radio" name="mode" id="mode0" value="unlog"'+(modeOf()==="unlog"?" checked":"")+'><label for="mode0">Unlog mode</label></div>'
+    +'<label class="f" style="margin-top:16px">PYQ topic picker on the Add screen</label><div class="hint" style="margin:-2px 0 10px">Log mode only. Pick a topic and its exam and year fill in. So far: INI ENT.</div>'
+    +'<div class="seg" id="pickSeg"><input type="radio" name="picker" id="pick1" value="1"'+(localStorage.getItem("pyq_picker")!=="0"?" checked":"")+'><label for="pick1">On</label><input type="radio" name="picker" id="pick0" value="0"'+(localStorage.getItem("pyq_picker")==="0"?" checked":"")+'><label for="pick0">Off</label></div></div>'
     +WEIGHT_GROUPS.map((g,gi)=>'<div class="card"><label class="f">'+g.title+'</label><div class="hint" style="margin:-2px 0 4px">'+g.hint+'</div>'
       +g.idx.filter(i=>settings.weights[i]).map(i=>'<label class="f" style="margin-top:12px;text-transform:none;letter-spacing:0;font-size:13px">'+esc(settings.weights[i].label)+'</label><input type="text" inputmode="decimal" data-i="'+i+'" class="wInput" value="'+settings.weights[i].value+'">').join("")
       +(gi===WEIGHT_GROUPS.length-1?'<button class="btn" id="saveWeights" style="margin-top:14px">Save all weights</button><div class="hint">These are the exact numbers your Tracker formulas read from Guide!B16:B30. Saving re-scores every topic immediately.</div>':"")
@@ -1195,7 +1210,8 @@ function renderSettings(){
   document.querySelector(".themes").onclick=e=>{const b=e.target.closest(".theme");if(!b)return;
     localStorage.setItem("pyq_theme",b.dataset.t);window.applyTheme(b.dataset.t);
     document.querySelectorAll(".theme").forEach(x=>x.classList.toggle("on",x===b))};
-  $("chillSeg").onchange=e=>{localStorage.setItem("pyq_chill",e.target.value);applyChill();toast(e.target.value==="1"?"Chill mode on. See the Add screen.":"Chill mode off")};
+  $("modeSeg").onchange=e=>{localStorage.setItem("pyq_mode",e.target.value);applyMode();toast(e.target.value==="unlog"?"Unlog mode. Open the PYQ tab.":"Log mode")};
+  $("pickSeg").onchange=e=>{localStorage.setItem("pyq_picker",e.target.value);applyChill()};
   $("logoutBtn").onclick=logout;
   $("exportLog").onclick=async()=>{
     try{
@@ -1265,47 +1281,76 @@ $("refresh").onclick=async()=>{try{
   toast("Refreshed")
 }catch(e){toast(e.message)}};
 
-/* ===== PYQ data view (Chill mode): most repeated topics and the years they were asked. Read-only. ===== */
-const P={sub:"",mode:"rep",min:1,year:0};
-function pyqNav(){const b=$("navPyq");if(b)b.classList.toggle("hide",!chillOn())}
+/* ===== PYQ data view (Unlog mode): most repeated topics, the exams they were asked in, and manual Red / Yellow / Green ===== */
+const P={sub:"",mode:"rep",min:1,fam:"",yr:"",col:"",year:0};
+let MK={};                                  // manual colours: "subject|topic" (lower case) -> Red / Yellow / Green
+const mkKey=(s,t)=>s+"|"+t.toLowerCase();
 async function pyqShow(){
   $("pyqBody").innerHTML='<div class="empty">Loading...</div>';
-  try{await chillData()}catch(e){$("pyqBody").innerHTML='<div class="empty">'+esc(e.message)+"</div>";return}
+  try{
+    const [,m]=await Promise.all([chillData(),api("/api/pyq/marks")]);
+    MK={};m.marks.forEach(x=>{MK[mkKey(x.subject,x.topic)]=x.colour});
+  }catch(e){$("pyqBody").innerHTML='<div class="empty">'+esc(e.message)+"</div>";return}
   pyqRender();
 }
 function pyqRender(){
-  const subs=Object.keys(chill.subjects);if(!subs.includes(P.sub))P.sub=subs[0];
-  const ex=chill.exams,list=chill.subjects[P.sub];
-  const ranked=list.slice().sort((a,b)=>b.e.length-a.e.length||a.t.localeCompare(b.t));
-  const top=ranked.length?ranked[0].e.length:1;
-  const perExam=ex.map((x,i)=>list.filter(t=>t.e.includes(i)).length),maxPer=Math.max(1,...perExam);
-  const asked=list.reduce((n,t)=>n+t.e.length,0),repeated=list.filter(t=>t.e.length>=2).length;
-  const yearsOf=t=>t.e.map(e=>'<span class="chy">'+esc(chShort(ex[e].ref))+"</span>").join("");
-  const cards=[[list.length,"Different topics"],[asked,"Times asked in total"],[repeated,"Asked in 2+ exams"],[ranked.filter(t=>t.e.length===top).length,"Asked "+top+"× (the most)"]];
-  let h='<div class="card"><div class="gh2">PYQ data</div><div class="hint" style="margin:-6px 0 8px">Read only. Which INI topics repeat most, and in which exams. A repeat is one exam where the topic was asked.</div>'
-   +'<label class="f">Subject</label><select id="pSub">'+subs.map(s=>"<option"+(s===P.sub?" selected":"")+">"+esc(s)+"</option>").join("")+"</select>"
-   +'<div class="gseg" style="margin-top:12px"><button class="gb'+(P.mode==="rep"?" on":"")+'" data-p="mode" data-v="rep">Most repeats</button><button class="gb'+(P.mode==="year"?" on":"")+'" data-p="mode" data-v="year">By year</button></div></div>'
-   +'<div class="gcards">'+cards.map(c=>'<div class="gcard"><b>'+c[0]+"</b><span>"+c[1]+"</span></div>").join("")+"</div>";
+  const ex=chill.exams,subs=Object.keys(chill.subjects);if(!subs.includes(P.sub))P.sub=subs[0];
+  const fams=[...new Set(ex.map(x=>x.exam))];if(P.fam&&!fams.includes(P.fam))P.fam="";
+  const famOf=i=>P.fam===""||ex[i].exam===P.fam;
+  if(P.yr!==""&&!famOf(+P.yr))P.yr="";
+  const inScope=i=>famOf(i)&&(P.yr===""||i===+P.yr);
+  const scope=ex.map((x,i)=>i).filter(inScope);
+  const list=chill.subjects[P.sub].map((t,i)=>({t,i,s:t.e.filter(inScope)})).filter(x=>x.s.length);
+  const colOf=x=>MK[mkKey(P.sub,x.t.t)]||"";
+  const ranked=list.slice().sort((a,b)=>b.s.length-a.s.length||a.t.t.localeCompare(b.t.t));
+  const top=ranked.length?ranked[0].s.length:1;
+  const perExam=scope.map(i=>list.filter(x=>x.s.includes(i)).length),maxPer=Math.max(1,...perExam);
+  const asked=list.reduce((n,x)=>n+x.s.length,0),repeated=list.filter(x=>x.s.length>=2).length;
+  const cnt=c=>list.filter(x=>colOf(x)===c).length;
+  const chips=a=>a.map(e=>'<span class="chy">'+esc(chShort(ex[e].ref))+"</span>").join("");
+  const colOk=x=>!P.col||(P.col==="none"?!colOf(x):colOf(x)===P.col);
+  const mkBtns=x=>'<div class="mkrow">'+["Red","Yellow","Green"].map(c=>'<button class="mkb '+c+(colOf(x)===c?" on":"")+'" data-p="mark" data-i="'+x.i+'" data-v="'+c+'">'+c+"</button>").join("")+"</div>";
+  const rowStyle=x=>colOf(x)?' style="border-left:5px solid var(--'+({Red:"red",Yellow:"yel",Green:"grn"})[colOf(x)]+');padding-left:8px"':"";
+  let h='<div class="card"><div class="gh2">PYQ data</div><div class="hint" style="margin:-6px 0 8px">Read only. Which topics repeat most, and in which exams. A repeat is one exam where the topic was asked. Tap Red, Yellow or Green to mark a topic yourself. Tap again to clear.</div>'
+   +'<div class="row"><div><label class="f">Subject</label><select id="pSub">'+subs.map(s=>"<option"+(s===P.sub?" selected":"")+">"+esc(s)+"</option>").join("")+"</select></div>"
+   +'<div><label class="f">Exam year</label><select id="pYr"><option value="">All years</option>'+ex.map((x,i)=>famOf(i)?'<option value="'+i+'"'+(String(i)===String(P.yr)?" selected":"")+">"+esc(x.ref)+"</option>":"").join("")+"</select></div></div>"
+   +(fams.length>1?'<label class="f" style="margin-top:12px">Exam</label><div class="gseg"><button class="gb'+(P.fam===""?" on":"")+'" data-p="fam" data-v="">All exams</button>'+fams.map(f=>'<button class="gb'+(P.fam===f?" on":"")+'" data-p="fam" data-v="'+esc(f)+'">'+esc(f)+"</button>").join("")+"</div>":"")
+   +'<div class="gseg" style="margin-top:12px"><button class="gb'+(P.mode==="rep"?" on":"")+'" data-p="mode" data-v="rep">Most repeats</button><button class="gb'+(P.mode==="year"?" on":"")+'" data-p="mode" data-v="year">By year</button></div>'
+   +'<label class="f">Show topics marked</label><div class="gseg">'+[["","Any"],["Red","Red"],["Yellow","Yellow"],["Green","Green"],["none","Not marked"]].map(c=>'<button class="gb'+(P.col===c[0]?" on":"")+'" data-p="col" data-v="'+c[0]+'">'+c[1]+"</button>").join("")+"</div></div>"
+   +'<div class="gcards">'+[[list.length,"Different topics"],[asked,"Times asked"],[repeated,"Asked in 2+ exams"],[ranked.filter(x=>x.s.length===top).length,"Asked "+top+"× (the most)"],
+      [cnt("Red"),"Marked Red"],[cnt("Yellow"),"Marked Yellow"],[cnt("Green"),"Marked Green"],[list.filter(x=>!colOf(x)).length,"Not marked"]].map(c=>'<div class="gcard"><b>'+c[0]+"</b><span>"+c[1]+"</span></div>").join("")+"</div>";
   if(P.mode==="rep"){
-    const rows=ranked.filter(t=>t.e.length>=P.min);
+    const rows=ranked.filter(x=>x.s.length>=P.min&&colOk(x));
     h+='<div class="gseg">'+[[1,"All"],[2,"2+ exams"],[3,"3+ exams"]].map(m=>'<button class="gb'+(P.min===m[0]?" on":"")+'" data-p="min" data-v="'+m[0]+'">'+m[1]+"</button>").join("")+"</div>"
      +'<div class="card"><div class="gh2">Most repeated first ('+rows.length+")</div>"
-     +(rows.map((t,i)=>'<div class="prow"><div class="prk">'+(i+1)+'</div><div class="pmain"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec):"&nbsp;")+'</div>'
-       +'<div class="pbar"><i style="width:'+Math.round(100*t.e.length/top)+'%"></i></div><div class="gt2"><b>'+t.e.length+"×</b> asked in</div><div class=\"chys\">"+yearsOf(t)+"</div></div></div>").join("")||'<div class="empty">Nothing here</div>')+"</div>";
+     +(rows.map((x,n)=>'<div class="prow"'+rowStyle(x)+'><div class="prk">'+(n+1)+'</div><div class="pmain"><div class="gt1">'+esc(x.t.t)+'</div><div class="gt2">'+(x.t.sec?esc(x.t.sec):"&nbsp;")+"</div>"
+       +'<div class="pbar"><i style="width:'+Math.round(100*x.s.length/top)+'%"></i></div><div class="gt2"><b>'+x.s.length+"×</b> asked in</div><div class=\"chys\">"+chips(x.s)+"</div>"+mkBtns(x)+"</div></div>").join("")||'<div class="empty">Nothing here</div>')+"</div>";
   }else{
-    const yi=Math.min(P.year,ex.length-1),rows=ranked.filter(t=>t.e.includes(yi));
-    h+='<div class="card"><div class="gh2">Topics per exam</div>'+ex.map((x,i)=>gtBar(chShort(x.ref),perExam[i],maxPer,"c")).join("")+"</div>"
-     +'<div class="card"><label class="f">Show one exam</label><div class="chys">'+ex.map((x,i)=>'<button class="chy'+(i===yi?" on":"")+'" data-p="year" data-v="'+i+'">'+esc(chShort(x.ref))+"</button>").join("")+"</div></div>"
-     +'<div class="card"><div class="gh2">'+esc(ex[yi].ref)+" ("+rows.length+" topics)</div>"
-     +(rows.map(t=>{const other=t.e.filter(e=>e!==yi);return '<div class="prow"><div class="pmain"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec)+" · ":"")+(other.length?"also asked in:":"only in this exam")+"</div>"
-       +(other.length?'<div class="chys">'+other.map(e=>'<span class="chy">'+esc(chShort(ex[e].ref))+"</span>").join("")+"</div>":"")+"</div></div>"}).join("")||'<div class="empty">Nothing here</div>')+"</div>";
+    const yi=scope.includes(P.year)?P.year:scope[0];P.year=yi;
+    const rows=yi===undefined?[]:ranked.filter(x=>x.s.includes(yi)&&colOk(x));
+    h+='<div class="card"><div class="gh2">Topics per exam</div>'+scope.map((i,k)=>gtBar(chShort(ex[i].ref),perExam[k],maxPer,"c")).join("")+"</div>"
+     +'<div class="card"><label class="f">Show one exam</label><div class="chys">'+scope.map(i=>'<button class="chy'+(i===yi?" on":"")+'" data-p="year" data-v="'+i+'">'+esc(chShort(ex[i].ref))+"</button>").join("")+"</div></div>"
+     +'<div class="card"><div class="gh2">'+(yi===undefined?"":esc(ex[yi].ref)+" ")+"("+rows.length+" topics)</div>"
+     +(rows.map(x=>{const other=x.s.filter(e=>e!==yi);return '<div class="prow"'+rowStyle(x)+'><div class="pmain"><div class="gt1">'+esc(x.t.t)+'</div><div class="gt2">'+(x.t.sec?esc(x.t.sec)+" · ":"")+(other.length?"also asked in:":"only in this exam")+"</div>"
+       +(other.length?'<div class="chys">'+chips(other)+"</div>":"")+mkBtns(x)+"</div></div>"}).join("")||'<div class="empty">Nothing here</div>')+"</div>";
   }
   $("pyqBody").innerHTML=h;
 }
+async function pyqMark(i,c){
+  const t=chill.subjects[P.sub][i],k=mkKey(P.sub,t.t),was=MK[k]||"",now=was===c?"":c;
+  if(now)MK[k]=now;else delete MK[k];
+  const y=window.scrollY;pyqRender();window.scrollTo(0,y);
+  try{await api("/api/pyq/mark",{subject:P.sub,topic:t.t,colour:now})}
+  catch(e){if(was)MK[k]=was;else delete MK[k];pyqRender();window.scrollTo(0,y);toast(e.message)}
+}
 $("pyqBody").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;
-  const k=b.dataset.p,v=b.dataset.v;if(k==="mode")P.mode=v;else if(k==="min")P.min=+v;else if(k==="year")P.year=+v;
-  pyqRender();window.scrollTo(0,0)};
-$("pyqBody").onchange=e=>{if(e.target.id==="pSub"){P.sub=e.target.value;pyqRender()}};
+  const k=b.dataset.p,v=b.dataset.v;
+  if(k==="mark")return pyqMark(+b.dataset.i,v);
+  if(k==="mode")P.mode=v;else if(k==="min")P.min=+v;else if(k==="year")P.year=+v;else if(k==="fam"){P.fam=v;P.yr=""}else if(k==="col")P.col=v;
+  pyqRender();if(k!=="col")window.scrollTo(0,0)};
+$("pyqBody").onchange=e=>{
+  if(e.target.id==="pSub"){P.sub=e.target.value;pyqRender()}
+  if(e.target.id==="pYr"){P.yr=e.target.value;P.year=P.yr===""?0:+P.yr;pyqRender()}};
 
 /* ===== GT Tracker (owner only; data lives in the GT Tests / GT Questions tabs of the owner's sheet) ===== */
 const G={tests:[],qs:[],sum:null,tab:"tests",cur:null,sub:"fast",qi:0,chain:Promise.resolve(),bulk:{mode:"W",marks:{}},fix:{subject:"",subtag:""},loaded:false,lastSubject:""};

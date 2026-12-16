@@ -77,6 +77,19 @@ Colours for sections and subjects (ARRAYFORMULAs):
 ## GT Tests / GT Questions (optional)
 Only for profiles with GT on. Created by the Worker the first time the GT tab is opened. See [GT-TRACKER.md](GT-TRACKER.md).
 
+## PYQ Marks (optional)
+
+Created by the Worker the first time you mark a PYQ topic in Unlog mode, so a sheet that never does this does not have it. Like the GT tabs, it is not part of the identical core structure.
+
+| Column | Meaning |
+|---|---|
+| A Subject | Subject of the PYQ topic |
+| B Topic | Topic name, exactly as in the PYQ data |
+| C Colour | `Red`, `Yellow` or `Green` (a cleared mark is a blank row) |
+| D Updated | Date of the last change |
+
+These marks are separate from the Tracker's own colours. They are only for the PYQ tab.
+
 ## Rules that keep a sheet healthy
 
 - **Hand-clearing Log rows can erase the column-L formula**, so those mistakes weigh 0. Check that every row of Log L has the same formula (apart from the row number) and refill from row 2 if not.

@@ -18,7 +18,9 @@ All routes are on the Worker. Bodies and responses are JSON. Errors return `{ "e
 | Route | Method | What |
 |---|---|---|
 | `/api/ping` | GET | Check the login |
-| `/api/pyq` | GET | `{ exams, subjects }`: the Chill mode PYQ topics. Each topic has `t` (name), `n` (the count Marrow shows next to the topic; kept in the data but not shown in the app), `sec` (suggested section) and `e` (indexes into `exams`). Same for every profile |
+| `/api/pyq` | GET | `{ exams, subjects }`: the PYQ topics for the picker and the Unlog mode tab. Each topic has `t` (name), `n` (the count Marrow shows next to the topic; kept in the data but not shown in the app), `sec` (suggested section) and `e` (indexes into `exams`). Same for every profile |
+| `/api/pyq/marks` | GET | `{ marks: [{ subject, topic, colour }] }`: your manual Red / Yellow / Green marks, read from the `PYQ Marks` tab (empty if the tab does not exist yet) |
+| `/api/pyq/mark` | POST | `{ subject, topic, colour }`: set a mark (`Red`, `Yellow`, `Green`) or clear it (`""`). The topic must be one of the PYQ topics. Creates the `PYQ Marks` tab on the first mark |
 | `/api/options` | GET | `{ subjects, sections, topics, exams, gt, admin }` for the forms |
 | `/api/tracker` | GET | `{ rows, flags, cfg, forced }`: Tracker A2:S2000, Weak flags, cut-offs, manual subject / section colours |
 | `/api/log` | POST | Add a Log entry. Validates, snaps spellings, returns a `note` if it changed any |

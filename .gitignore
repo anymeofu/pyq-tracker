@@ -12,3 +12,5 @@ profiles.json
 # Old Google Apps Script backend, not used any more
 apps-script/
 CLAUDE.local.md
+shots/
+data/marrow_raw/

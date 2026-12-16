@@ -233,7 +233,7 @@ nav button.on{color:var(--accent);background:var(--soft)}
   <section id="v-add">
     <div class="card hide" id="chillCard">
       <div class="gh2">PYQ topic picker</div>
-      <div class="hint" style="margin:-6px 0 8px">Pick a PYQ topic. Its exam and year are already known. Tap a year to use that one.</div>
+      <div class="hint" style="margin:-6px 0 8px">Pick a PYQ topic. Its exam and year are already known. Tap an exam chip to use that one.</div>
       <div class="row"><div><label class="f">Subject</label><select id="chSub"></select></div><div><label class="f">Asked in</label><select id="chYear"></select></div></div>
       <input type="text" id="chQ" placeholder="Search topics" autocomplete="off" style="margin-top:10px">
       <div id="chList"></div>
@@ -599,7 +599,7 @@ $("chQ").oninput=chillRender;
 $("chList").onclick=e=>{
   const chip=e.target.closest(".chy"),row=e.target.closest(".chrow");if(!row)return;
   const list=chill.subjects[$("chSub").value],t=list[+row.dataset.t],yi=$("chYear").value;
-  chillPick(+row.dataset.t,chip?+chip.dataset.e:(yi!==""?+yi:t.e[t.e.length-1]));
+  chillPick(+row.dataset.t,chip?+chip.dataset.e:(yi!==""?+yi:t.e.reduce((a,b)=>chill.exams[b].year>=chill.exams[a].year?b:a)));
 };
 
 $("save").onclick=async()=>{
@@ -1111,7 +1111,7 @@ function renderSettings(){
       +'<span class="tn">'+esc(t.name)+"</span></button>").join("")+"</div></div>"
     +'<div class="card"><label class="f">Mode</label><div class="hint" style="margin:-2px 0 10px"><b>Log mode</b> is the usual app: you log what you got wrong. <b>Unlog mode</b> has nothing to enter. It shows a PYQ data tab (which topics repeat most, in which exams, with filters) and lets you mark topics Red, Yellow or Green yourself. The mode is saved on this device only. Your marks are saved in your sheet.</div>'
     +'<div class="seg" id="modeSeg"><input type="radio" name="mode" id="mode1" value="log"'+(modeOf()==="log"?" checked":"")+'><label for="mode1">Log mode</label><input type="radio" name="mode" id="mode0" value="unlog"'+(modeOf()==="unlog"?" checked":"")+'><label for="mode0">Unlog mode</label></div>'
-    +'<label class="f" style="margin-top:16px">PYQ topic picker on the Add screen</label><div class="hint" style="margin:-2px 0 10px">Log mode only. Pick a topic and its exam and year fill in. So far: INI ENT.</div>'
+    +'<label class="f" style="margin-top:16px">PYQ topic picker on the Add screen</label><div class="hint" style="margin:-2px 0 10px">Log mode only. Pick a topic and its exam and year fill in. So far: ENT for INI-CET and NEET PG.</div>'
     +'<div class="seg" id="pickSeg"><input type="radio" name="picker" id="pick1" value="1"'+(localStorage.getItem("pyq_picker")!=="0"?" checked":"")+'><label for="pick1">On</label><input type="radio" name="picker" id="pick0" value="0"'+(localStorage.getItem("pyq_picker")==="0"?" checked":"")+'><label for="pick0">Off</label></div></div>'
     +WEIGHT_GROUPS.map((g,gi)=>'<div class="card"><label class="f">'+g.title+'</label><div class="hint" style="margin:-2px 0 4px">'+g.hint+'</div>'
       +g.idx.filter(i=>settings.weights[i]).map(i=>'<label class="f" style="margin-top:12px;text-transform:none;letter-spacing:0;font-size:13px">'+esc(settings.weights[i].label)+'</label><input type="text" inputmode="decimal" data-i="'+i+'" class="wInput" value="'+settings.weights[i].value+'">').join("")

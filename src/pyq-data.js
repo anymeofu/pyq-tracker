@@ -1,11 +1,11 @@
 // Chill mode data: INI PYQ topics per exam, already tagged with the exam they were asked in.
 // Source: Marrow "Schema" topic lists, filtered by exam and by subject (screenshots, read in the
-// order they were taken: AIIMS 2017, 2018, 2019, then INICET 2020 to 2026).
+// order they were taken: AIIMS 2017, 2018, 2019, then INICET 2020 to 2026; then NEET PG 2018 to 2026).
 // Only the subjects listed in RAW are loaded so far. To add a subject, add a block to RAW.
 //
 // Each topic is [name, count]. `count` is the number Marrow shows in brackets next to the topic.
 
-// One entry per exam, oldest first. `exam` is the exam name used in the tracker's Exams tab.
+// One entry per exam, INI-CET first and then NEET, each oldest first. `exam` is the exam name used in the tracker's Exams tab.
 // `ref` is the PYQ reference written to the Log. Marrow gives the year only (no May/Nov session),
 // so the reference has no session either.
 export const PYQ_EXAMS = [
@@ -19,6 +19,15 @@ export const PYQ_EXAMS = [
   { ref: "INICET 2024", year: 2024, exam: "INI-CET" },
   { ref: "INICET 2025", year: 2025, exam: "INI-CET" },
   { ref: "INICET 2026", year: 2026, exam: "INI-CET" },
+  { ref: "NEET PG 2018", year: 2018, exam: "NEET" },
+  { ref: "NEET PG 2019", year: 2019, exam: "NEET" },
+  { ref: "NEET PG 2020", year: 2020, exam: "NEET" },
+  { ref: "NEET PG 2021", year: 2021, exam: "NEET" },
+  { ref: "NEET PG 2022", year: 2022, exam: "NEET" },
+  { ref: "NEET PG 2023", year: 2023, exam: "NEET" },
+  { ref: "NEET PG 2024", year: 2024, exam: "NEET" },
+  { ref: "NEET PG 2025", year: 2025, exam: "NEET" },
+  { ref: "NEET PG 2026", year: 2026, exam: "NEET" },
 ];
 
 // Marrow subject name -> the subject name this app uses (only where they differ).
@@ -121,6 +130,62 @@ const RAW = {
       ["Sensorineural Hearing Loss / SNHL / Cochlear & Retrocochlear Hearing", 8],
       ["Trauma Management & Damage Control Surgery / DCS", 27],
     ],
+    "NEET PG 2018": [
+      ["Acute Tonsillitis", 4], ["Aspergillosis", 9], ["Blowout Fracture", 7], ["External Ear - Nerve Supply", 6],
+      ["Hearing Aids and Cochlear Implant", 1], ["Human Papilloma Virus / HPV - Pathophysiology and Clinical Features", 13],
+      ["Keloid & Hypertrophic Scar", 6], ["Laryngeal Carcinoma - Management", 5], ["Myringotomy", 1], ["Nasal Bone Fractures", 6],
+      ["Pharyngeal Arches - Derivatives", 18], ["Retractors", 5], ["Tonsils - Anatomy", 8], ["Types of Grafts", 4], ["Types of Joints", 16],
+    ],
+    "NEET PG 2019": [
+      ["Asthma - Pathophysiology & Clinical Features", 9], ["Blowout Fracture", 7], ["Diphtheria - Management", 5], ["Epistaxis", 13],
+      ["Frey's Syndrome & Bogard Syndrome", 5], ["Herpes Zoster", 7], ["Horner's Syndrome", 7], ["Laryngeal Papilloma", 2],
+      ["Laryngomalacia", 3], ["Nasal Polyps", 7], ["Pharyngeal Arches - Derivatives", 18], ["Stridor", 4], ["Subglottic Stenosis", 1],
+      ["Trigeminal Nerve / 5th Cranial Nerve", 13], ["Tubercular Otitis Media", 1], ["Types of Joints", 16],
+    ],
+    "NEET PG 2020": [
+      ["Aspergillosis", 9], ["Atrophic Rhinitis", 9], ["Diphtheria - Management", 5], ["Ear - Embryology", 9],
+      ["External Ear - Nerve Supply", 6], ["Facial Nerve / 7th Cranial Nerve & Bell's Palsy", 49],
+      ["Human Papilloma Virus / HPV - Pathophysiology and Clinical Features", 13], ["Lupus Vulgaris", 4], ["Meatoplasty", 2],
+      ["Pharyngeal Arches - Derivatives", 18], ["Quinsy / Peritonsillar Abscess", 4], ["Rhinitis", 5], ["Schwannoma", 2],
+      ["Tubercular Otitis Media", 1], ["Types of Grafts", 4], ["Types of Joints", 16],
+    ],
+    "NEET PG 2021": [
+      ["Atrophic Rhinitis", 9], ["CSOM - Complications", 2], ["Epistaxis", 13], ["Glossopharyngeal Nerve / 9th Cranial Nerve", 5],
+      ["Recurrent Laryngeal Nerve Palsy", 6], ["Subglottic Stenosis", 1], ["Tonsillectomy", 3], ["Vocal Cord Palsy", 9],
+    ],
+    "NEET PG 2022": [
+      ["Aspergillosis", 9], ["Basal Cell Carcinoma / Rodent Ulcer", 17], ["Facial Nerve / 7th Cranial Nerve & Bell's Palsy", 49],
+      ["Foreign Body - Respiratory", 4], ["Human Papilloma Virus / HPV - Pathophysiology and Clinical Features", 13],
+      ["Inner Ear - Anatomy", 15], ["Middle Ear - Ossicles", 8], ["Nasal Polyps", 7], ["Nasopharyngeal Angiofibroma - Clinical Features", 7],
+      ["Nerve Injuries - Seddon's & Sunderland's Classification", 4], ["Otitis Media with Effusion / Glue Ear / Secretory Otitis Media", 8],
+      ["Parotid Abscess", 3], ["Physiology of Hearing", 10], ["Trauma Management & Damage Control Surgery / DCS", 27],
+      ["Trigeminal Nerve / 5th Cranial Nerve", 13],
+    ],
+    "NEET PG 2023": [
+      ["Acute Tonsillitis", 4], ["Keloid & Hypertrophic Scar", 6], ["Laryngeal Carcinoma - Management", 5], ["Nose - Anatomy", 12],
+      ["Parotid Abscess", 3], ["Pharyngeal Arches - Derivatives", 18], ["Pharynx - Anatomy", 21], ["Syphilis - Clinical Features", 23],
+      ["Tonsils - Anatomy", 8],
+    ],
+    "NEET PG 2024": [
+      ["Cleft Lip & Cleft Palate", 13], ["Diphtheria - Clinical Features", 3], ["External Ear - Nerve Supply", 6],
+      ["Foreign Body - Respiratory", 4], ["Glossopharyngeal Nerve / 9th Cranial Nerve", 5], ["Hearing Aids and Cochlear Implant", 1],
+      ["Herpes Zoster", 7], ["Horner's Syndrome", 7], ["Human Papilloma Virus / HPV - Pathophysiology and Clinical Features", 13],
+      ["Inner Ear - Anatomy", 15], ["Kartagener's Syndrome / Primary Ciliary Dyskinesia", 6], ["Laryngeal Carcinoma - Management", 5],
+      ["Larynx - Cartilages, Membranes & Spaces", 18], ["Nasopharyngeal Angiofibroma - Management", 6], ["Pure Tone Audiometry / PTA", 5],
+      ["Sinusitis - Clinical Features", 9], ["Subglottic Stenosis", 1], ["Syphilis - Clinical Features", 23],
+      ["Vagus Nerve / 10th Cranial Nerve", 3],
+    ],
+    "NEET PG 2025": [
+      ["Aspergillosis", 9], ["Carotid / Glomus Tumor", 13], ["Cricothyrotomy / Mini - Tracheostomy / Laryngotomy", 3], ["Epistaxis", 13],
+      ["Infections - Streptococci", 12], ["Laryngeal Carcinoma - Management", 5], ["Nasal Bone Fractures", 6],
+      ["Nasopharyngeal Angiofibroma - Clinical Features", 7], ["Nasopharyngeal Angiofibroma - Management", 6],
+      ["Pure Tone Audiometry / PTA", 5], ["Schwannoma", 2], ["Squamous Cell Carcinoma / SCC", 17], ["Surgical Instruments - Forceps", 10],
+      ["Tubotympanic CSOM", 5], ["Vagus Nerve / 10th Cranial Nerve", 3],
+    ],
+    "NEET PG 2026": [
+      ["Bone Tumors - Benign", 9], ["Diphtheria - Clinical Features", 3], ["Larynx - Muscles & Nerve Supply", 16],
+      ["Nasopharyngeal Angiofibroma - Clinical Features", 7],
+    ],
   },
 };
 
@@ -148,6 +213,11 @@ export const SECTION_HINTS = {
     "Sensorineural Hearing Loss / SNHL / Cochlear & Retrocochlear Hearing": E, "Sinusitis - Clinical Features": N,
     "Sinusitis - Management": N, "Squamous Cell Carcinoma / SCC": H, "Stridor": T, "Tonsillectomy": T, "Tonsils - Anatomy": T,
     "Tympanic Membrane": E, "Tympanoplasty": E,
+    // from the NEET PG lists
+    "Acute Tonsillitis": T, "Atrophic Rhinitis": N, "Carotid / Glomus Tumor": H, "Cricothyrotomy / Mini - Tracheostomy / Laryngotomy": T,
+    "Diphtheria - Management": T, "Ear - Embryology": E, "External Ear - Nerve Supply": E, "Inner Ear - Anatomy": E,
+    "Laryngomalacia": T, "Meatoplasty": E, "Middle Ear - Ossicles": E, "Myringotomy": E, "Quinsy / Peritonsillar Abscess": T,
+    "Rhinitis": N, "Subglottic Stenosis": T, "Tubercular Otitis Media": E, "Tubotympanic CSOM": E, "Vocal Cord Palsy": T,
   },
 };
 

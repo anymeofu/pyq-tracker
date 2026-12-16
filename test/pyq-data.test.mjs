@@ -5,16 +5,21 @@ import { buildPyq, PYQ_EXAMS, PYQ_RAW, SECTION_HINTS } from "../src/pyq-data.js"
 
 const ENT_SECTIONS = ["Ear", "Nose and sinuses", "Throat and larynx", "Head and neck tumours"];
 
-test("ten exams, oldest first, AIIMS 2017 to INICET 2026", () => {
-  assert.equal(PYQ_EXAMS.length, 10);
-  assert.deepEqual(PYQ_EXAMS.map((e) => e.year), [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+test("19 exams: INI-CET first (AIIMS 2017 to INICET 2026), then NEET PG 2018 to 2026", () => {
+  assert.equal(PYQ_EXAMS.length, 19);
+  const ini = PYQ_EXAMS.filter((e) => e.exam === "INI-CET"), neet = PYQ_EXAMS.filter((e) => e.exam === "NEET");
+  assert.deepEqual(ini.map((e) => e.year), [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+  assert.deepEqual(neet.map((e) => e.year), [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
   assert.equal(PYQ_EXAMS[0].ref, "AIIMS 2017");
   assert.equal(PYQ_EXAMS[9].ref, "INICET 2026");
+  assert.equal(PYQ_EXAMS[10].ref, "NEET PG 2018");
+  assert.ok(PYQ_EXAMS.every((e, i, all) => i === 0 || e.exam !== all[i - 1].exam || e.year > all[i - 1].year), "oldest first inside each exam");
 });
 
 test("ENT: topics per exam match what was read from the screenshots", () => {
   const counts = PYQ_EXAMS.map((e) => PYQ_RAW.ENT[e.ref].length);
-  assert.deepEqual(counts, [15, 15, 3, 24, 30, 32, 8, 23, 20, 11]);
+  assert.deepEqual(counts.slice(0, 10), [15, 15, 3, 24, 30, 32, 8, 23, 20, 11]);
+  assert.deepEqual(counts.slice(10), [15, 16, 16, 8, 15, 9, 19, 15, 4]);
   // Marrow's own filter said ENT (15) for AIIMS 2017, and 15 topics were read.
   assert.equal(PYQ_RAW.ENT["AIIMS 2017"].length, 15);
 });
@@ -43,5 +48,5 @@ test("section hints use only the four ENT sections and name real topics", () => 
 
 test("a topic asked in several years lists them all", () => {
   const trauma = buildPyq().subjects.ENT.find((t) => t.t.startsWith("Trauma Management"));
-  assert.deepEqual(trauma.e.map((i) => PYQ_EXAMS[i].year), [2017, 2018, 2020, 2021, 2022, 2024, 2026]);
+  assert.deepEqual(trauma.e.map((i) => PYQ_EXAMS[i].ref), ["AIIMS 2017", "AIIMS 2018", "INICET 2020", "INICET 2021", "INICET 2022", "INICET 2024", "INICET 2026", "NEET PG 2022"]);
 });

@@ -39,14 +39,14 @@ Choose in Settings (saved on this device only).
 - References look like `AIIMS 2017` or `INICET 2024`. Marrow gives the year only, so there is no May/Nov. A reference you typed with a session (`INICET 2024 Nov`) counts as a different repeat from `INICET 2024`.
 
 **Unlog mode** has nothing to enter. The Add and Log tabs are hidden and a **PYQ** tab takes their place and opens first. It shows data only, plus manual colours:
-- **Filters:** subject, exam (All, INI-CET, and NEET once its data is loaded), exam year, and the colour you marked.
+- **Filters:** subject, exam (All, INI-CET or NEET), exam year, and the colour you marked.
 - **Most repeats:** topics ranked by how many exams they were asked in, with a bar and every exam it appeared in (`AIIMS 17`, `INI 21`, and so on). Show All, 2+ exams or 3+ exams. The ranking follows the filters, so picking NEET ranks by NEET repeats only.
 - **By year:** topics per exam as bars. Tap an exam to see its topics, and the other exams each one came back in.
 - **Red, Yellow, Green** buttons on every topic. Tap one to mark the topic, tap it again to clear. Marks are saved in a **PYQ Marks** tab in your own sheet (created the first time you mark something), so they are in your backups and checkpoints.
 - Counts of Red, Yellow, Green and not-marked topics for the current filter.
 - A repeat is one exam where the topic was asked, the same rule the Tracker uses.
 
-Loaded so far: **INI ENT** (89 topics, AIIMS 2017 to INICET 2026). See [DEVELOPMENT.md](DEVELOPMENT.md) to add a subject or NEET.
+Loaded so far: **ENT** for INI-CET (AIIMS 2017 to INICET 2026) and NEET PG (2018 to 2026): 112 topics, 19 exams. See [DEVELOPMENT.md](DEVELOPMENT.md) to add a subject or NEET.
 
 ## Review
 

@@ -29,7 +29,14 @@ Behind the scenes the Worker keeps spelling consistent: a topic typed with diffe
 
 ### Chill mode (optional)
 
-Turn it on in Settings. The Add screen then gets a **PYQ topic picker** at the top. Each topic already knows which INI exams it was asked in, so you do not type the exam or the reference.
+Turn it on in Settings. You get two things: a **PYQ data tab** and a **PYQ topic picker** on the Add screen.
+
+**PYQ tab (read only, no entering).** Pick a subject, then:
+- **Most repeats:** topics ranked by how many exams they were asked in, with a bar and every exam it appeared in (`AIIMS 17`, `INI 21`, and so on). Filter to All, 2+ exams or 3+ exams.
+- **By year:** topics per exam as bars. Tap an exam to see its topics, and the other exams each one came back in.
+- A repeat is one exam where the topic was asked, the same rule the Tracker uses.
+
+**Topic picker on Add.** Each topic already knows which INI exams it was asked in, so you do not type the exam or the reference.
 
 - Pick a subject, optionally an exam year, or search by name.
 - Tap a topic to fill the form below (subject, topic, section, exam = INI-CET, reference). It uses the **latest** year the topic was asked. Tap a year chip to use that year instead.

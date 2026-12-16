@@ -94,6 +94,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .gbar{display:flex;align-items:center;gap:10px;margin:8px 0}.gbl{width:92px;font-size:16px;font-weight:600}.gbt{flex:1;background:var(--soft);border-radius:8px;height:22px;overflow:hidden}.gbf{height:100%}.gbf.c{background:var(--grn)}.gbf.w{background:var(--red)}.gbf.s{background:var(--mute)}.gbn{width:40px;text-align:right;font-weight:600}
 .gcon{margin:6px 0 0;padding-left:18px;line-height:1.5}.gcon li{margin-bottom:6px}
 .gsubj{padding:10px 0;border-top:1px solid var(--line)}
+.prow{display:flex;gap:10px;padding:12px 2px;border-top:1px solid var(--line)}.prk{min-width:32px;font-weight:700;color:var(--mute);font-size:15px;padding-top:2px}.pmain{flex:1;min-width:0}.pmain .gt1{font-size:16px}.pmain .gt2{font-size:13px}
+.pbar{height:8px;background:var(--soft);border-radius:6px;margin:8px 0 2px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+span.chy{cursor:default;padding:3px 9px}
 #chList{max-height:360px;overflow:auto;margin-top:8px}
 .chrow{padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}.chrow .gt1{font-size:16px}.chrow .gt2{font-size:13px}
 .chys{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -320,6 +323,10 @@ nav button.on{color:var(--accent);background:var(--soft)}
     <div id="gtBody"></div>
   </section>
 
+  <section id="v-pyq" class="hide gt">
+    <div id="pyqBody"></div>
+  </section>
+
   <section id="v-settings" class="hide">
     <div id="settingsBody"></div>
   </section>
@@ -331,6 +338,7 @@ nav button.on{color:var(--accent);background:var(--soft)}
   <button data-v="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Log</button>
   <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>Stats</button>
   <button data-v="gt" id="navGt" class="hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16l2 2 4-4"/></svg>GT</button>
+  <button data-v="pyq" id="navPyq" class="hide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>PYQ</button>
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</button>
 </nav>
 
@@ -535,12 +543,14 @@ document.addEventListener("change",e=>{if(e.target.name==="result"||e.target.nam
 
 // ---------- Chill mode: PYQ topics already tagged with the exam they were asked in ----------
 let chill=null;
+async function chillData(){if(!chill)chill=await api("/api/pyq");return chill}
 const chillOn=()=>localStorage.getItem("pyq_chill")==="1";
 const chShort=r=>r.replace("INICET","INI").replace(/ 20(\d\d)$/," $1");
 async function applyChill(){
+  pyqNav();
   $("chillCard").classList.toggle("hide",!chillOn());
   if(!chillOn()||!opts)return;
-  if(!chill){try{chill=await api("/api/pyq")}catch(e){return toast(e.message)}}
+  try{await chillData()}catch(e){return toast(e.message)}
   const subs=Object.keys(chill.subjects).filter(s=>opts.subjects.includes(s));
   const cur=$("chSub").value||$("subject").value;
   $("chSub").innerHTML=subs.map(s=>"<option value=\""+esc(s)+"\""+(s===cur?" selected":"")+">"+esc(s)+" ("+chill.subjects[s].length+")</option>").join("");
@@ -553,7 +563,7 @@ function chillRender(){
   const list=chill.subjects[$("chSub").value]||[],yi=$("chYear").value,q=$("chQ").value.trim().toLowerCase();
   const rows=list.filter(t=>(yi===""||t.e.includes(+yi))&&(!q||t.t.toLowerCase().includes(q)));
   $("chList").innerHTML=(rows.map(t=>{const i=list.indexOf(t);
-    return '<div class="chrow" data-t="'+i+'"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec)+" · ":"")+"asked "+t.e.length+" time"+(t.e.length===1?"":"s")+" · Marrow "+t.n+"</div>"
+    return '<div class="chrow" data-t="'+i+'"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec)+" · ":"")+"asked "+t.e.length+" time"+(t.e.length===1?"":"s")+"</div>"
       +'<div class="chys">'+t.e.map(e=>'<button class="chy'+(String(e)===yi?" on":"")+'" data-t="'+i+'" data-e="'+e+'">'+esc(chShort(chill.exams[e].ref))+"</button>").join("")+"</div></div>"}).join(""))
     ||'<div class="empty">No topics match</div>';
 }
@@ -1233,7 +1243,7 @@ function renderSettings(){
 document.querySelector("nav").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
-  ["add","review","log","stats","gt","settings"].forEach(v=>$("v-"+v).classList.toggle("hide",b.dataset.v!==v));
+  ["add","review","log","stats","gt","pyq","settings"].forEach(v=>$("v-"+v).classList.toggle("hide",b.dataset.v!==v));
   if(b.dataset.v==="review"&&!rows.length)loadReview();
   if(b.dataset.v==="log"&&!logs.length)loadLogs();
   if(b.dataset.v==="stats"){
@@ -1243,6 +1253,7 @@ document.querySelector("nav").onclick=e=>{
   }
   if(b.dataset.v==="settings"&&!settings)loadSettings();
   if(b.dataset.v==="gt"){if(G.loaded)gtRender();gtLoad(G.loaded)}
+  if(b.dataset.v==="pyq")pyqShow();
   window.scrollTo(0,0);
 };
 $("refresh").onclick=async()=>{try{
@@ -1253,6 +1264,48 @@ $("refresh").onclick=async()=>{try{
   if(!$("v-settings").classList.contains("hide")){settings=null;loadSettings()}
   toast("Refreshed")
 }catch(e){toast(e.message)}};
+
+/* ===== PYQ data view (Chill mode): most repeated topics and the years they were asked. Read-only. ===== */
+const P={sub:"",mode:"rep",min:1,year:0};
+function pyqNav(){const b=$("navPyq");if(b)b.classList.toggle("hide",!chillOn())}
+async function pyqShow(){
+  $("pyqBody").innerHTML='<div class="empty">Loading...</div>';
+  try{await chillData()}catch(e){$("pyqBody").innerHTML='<div class="empty">'+esc(e.message)+"</div>";return}
+  pyqRender();
+}
+function pyqRender(){
+  const subs=Object.keys(chill.subjects);if(!subs.includes(P.sub))P.sub=subs[0];
+  const ex=chill.exams,list=chill.subjects[P.sub];
+  const ranked=list.slice().sort((a,b)=>b.e.length-a.e.length||a.t.localeCompare(b.t));
+  const top=ranked.length?ranked[0].e.length:1;
+  const perExam=ex.map((x,i)=>list.filter(t=>t.e.includes(i)).length),maxPer=Math.max(1,...perExam);
+  const asked=list.reduce((n,t)=>n+t.e.length,0),repeated=list.filter(t=>t.e.length>=2).length;
+  const yearsOf=t=>t.e.map(e=>'<span class="chy">'+esc(chShort(ex[e].ref))+"</span>").join("");
+  const cards=[[list.length,"Different topics"],[asked,"Times asked in total"],[repeated,"Asked in 2+ exams"],[ranked.filter(t=>t.e.length===top).length,"Asked "+top+"× (the most)"]];
+  let h='<div class="card"><div class="gh2">PYQ data</div><div class="hint" style="margin:-6px 0 8px">Read only. Which INI topics repeat most, and in which exams. A repeat is one exam where the topic was asked.</div>'
+   +'<label class="f">Subject</label><select id="pSub">'+subs.map(s=>"<option"+(s===P.sub?" selected":"")+">"+esc(s)+"</option>").join("")+"</select>"
+   +'<div class="gseg" style="margin-top:12px"><button class="gb'+(P.mode==="rep"?" on":"")+'" data-p="mode" data-v="rep">Most repeats</button><button class="gb'+(P.mode==="year"?" on":"")+'" data-p="mode" data-v="year">By year</button></div></div>'
+   +'<div class="gcards">'+cards.map(c=>'<div class="gcard"><b>'+c[0]+"</b><span>"+c[1]+"</span></div>").join("")+"</div>";
+  if(P.mode==="rep"){
+    const rows=ranked.filter(t=>t.e.length>=P.min);
+    h+='<div class="gseg">'+[[1,"All"],[2,"2+ exams"],[3,"3+ exams"]].map(m=>'<button class="gb'+(P.min===m[0]?" on":"")+'" data-p="min" data-v="'+m[0]+'">'+m[1]+"</button>").join("")+"</div>"
+     +'<div class="card"><div class="gh2">Most repeated first ('+rows.length+")</div>"
+     +(rows.map((t,i)=>'<div class="prow"><div class="prk">'+(i+1)+'</div><div class="pmain"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec):"&nbsp;")+'</div>'
+       +'<div class="pbar"><i style="width:'+Math.round(100*t.e.length/top)+'%"></i></div><div class="gt2"><b>'+t.e.length+"×</b> asked in</div><div class=\"chys\">"+yearsOf(t)+"</div></div></div>").join("")||'<div class="empty">Nothing here</div>')+"</div>";
+  }else{
+    const yi=Math.min(P.year,ex.length-1),rows=ranked.filter(t=>t.e.includes(yi));
+    h+='<div class="card"><div class="gh2">Topics per exam</div>'+ex.map((x,i)=>gtBar(chShort(x.ref),perExam[i],maxPer,"c")).join("")+"</div>"
+     +'<div class="card"><label class="f">Show one exam</label><div class="chys">'+ex.map((x,i)=>'<button class="chy'+(i===yi?" on":"")+'" data-p="year" data-v="'+i+'">'+esc(chShort(x.ref))+"</button>").join("")+"</div></div>"
+     +'<div class="card"><div class="gh2">'+esc(ex[yi].ref)+" ("+rows.length+" topics)</div>"
+     +(rows.map(t=>{const other=t.e.filter(e=>e!==yi);return '<div class="prow"><div class="pmain"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec)+" · ":"")+(other.length?"also asked in:":"only in this exam")+"</div>"
+       +(other.length?'<div class="chys">'+other.map(e=>'<span class="chy">'+esc(chShort(ex[e].ref))+"</span>").join("")+"</div>":"")+"</div></div>"}).join("")||'<div class="empty">Nothing here</div>')+"</div>";
+  }
+  $("pyqBody").innerHTML=h;
+}
+$("pyqBody").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;
+  const k=b.dataset.p,v=b.dataset.v;if(k==="mode")P.mode=v;else if(k==="min")P.min=+v;else if(k==="year")P.year=+v;
+  pyqRender();window.scrollTo(0,0)};
+$("pyqBody").onchange=e=>{if(e.target.id==="pSub"){P.sub=e.target.value;pyqRender()}};
 
 /* ===== GT Tracker (owner only; data lives in the GT Tests / GT Questions tabs of the owner's sheet) ===== */
 const G={tests:[],qs:[],sum:null,tab:"tests",cur:null,sub:"fast",qi:0,chain:Promise.resolve(),bulk:{mode:"W",marks:{}},fix:{subject:"",subtag:""},loaded:false,lastSubject:""};

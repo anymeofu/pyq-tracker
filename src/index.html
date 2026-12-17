@@ -1111,7 +1111,7 @@ function renderSettings(){
       +'<span class="tn">'+esc(t.name)+"</span></button>").join("")+"</div></div>"
     +'<div class="card"><label class="f">Mode</label><div class="hint" style="margin:-2px 0 10px"><b>Log mode</b> is the usual app: you log what you got wrong. <b>Unlog mode</b> has nothing to enter. It shows a PYQ data tab (which topics repeat most, in which exams, with filters) and lets you mark topics Red, Yellow or Green yourself. The mode is saved on this device only. Your marks are saved in your sheet.</div>'
     +'<div class="seg" id="modeSeg"><input type="radio" name="mode" id="mode1" value="log"'+(modeOf()==="log"?" checked":"")+'><label for="mode1">Log mode</label><input type="radio" name="mode" id="mode0" value="unlog"'+(modeOf()==="unlog"?" checked":"")+'><label for="mode0">Unlog mode</label></div>'
-    +'<label class="f" style="margin-top:16px">PYQ topic picker on the Add screen</label><div class="hint" style="margin:-2px 0 10px">Log mode only. Pick a topic and its exam and year fill in. So far: ENT for INI-CET and NEET PG.</div>'
+    +'<label class="f" style="margin-top:16px">PYQ topic picker on the Add screen</label><div class="hint" style="margin:-2px 0 10px">Log mode only. Pick a topic and its exam and year fill in. So far: ENT, and Microbiology for NEET PG.</div>'
     +'<div class="seg" id="pickSeg"><input type="radio" name="picker" id="pick1" value="1"'+(localStorage.getItem("pyq_picker")!=="0"?" checked":"")+'><label for="pick1">On</label><input type="radio" name="picker" id="pick0" value="0"'+(localStorage.getItem("pyq_picker")==="0"?" checked":"")+'><label for="pick0">Off</label></div></div>'
     +WEIGHT_GROUPS.map((g,gi)=>'<div class="card"><label class="f">'+g.title+'</label><div class="hint" style="margin:-2px 0 4px">'+g.hint+'</div>'
       +g.idx.filter(i=>settings.weights[i]).map(i=>'<label class="f" style="margin-top:12px;text-transform:none;letter-spacing:0;font-size:13px">'+esc(settings.weights[i].label)+'</label><input type="text" inputmode="decimal" data-i="'+i+'" class="wInput" value="'+settings.weights[i].value+'">').join("")
@@ -1324,7 +1324,7 @@ function pyqRender(){
     h+='<div class="gseg">'+[[1,"All"],[2,"2+ exams"],[3,"3+ exams"]].map(m=>'<button class="gb'+(P.min===m[0]?" on":"")+'" data-p="min" data-v="'+m[0]+'">'+m[1]+"</button>").join("")+"</div>"
      +'<div class="card"><div class="gh2">Most repeated first ('+rows.length+")</div>"
      +(rows.map((x,n)=>'<div class="prow"'+rowStyle(x)+'><div class="prk">'+(n+1)+'</div><div class="pmain"><div class="gt1">'+esc(x.t.t)+'</div><div class="gt2">'+(x.t.sec?esc(x.t.sec):"&nbsp;")+"</div>"
-       +'<div class="pbar"><i style="width:'+Math.round(100*x.s.length/top)+'%"></i></div><div class="gt2"><b>'+x.s.length+"×</b> asked in</div><div class=\"chys\">"+chips(x.s)+"</div>"+mkBtns(x)+"</div></div>").join("")||'<div class="empty">Nothing here</div>')+"</div>";
+       +'<div class="pbar"><i style="width:'+Math.round(100*x.s.length/top)+'%"></i></div><div class="gt2"><b>'+x.s.length+"×</b> asked in</div><div class=\"chys\">"+chips(x.s)+"</div>"+mkBtns(x)+"</div></div>").join("")||'<div class="empty">'+(list.length?"Nothing here":"No data for this subject and exam yet")+"</div>")+"</div>";
   }else{
     const yi=scope.includes(P.year)?P.year:scope[0];P.year=yi;
     const rows=yi===undefined?[]:ranked.filter(x=>x.s.includes(yi)&&colOk(x));
@@ -1332,7 +1332,7 @@ function pyqRender(){
      +'<div class="card"><label class="f">Show one exam</label><div class="chys">'+scope.map(i=>'<button class="chy'+(i===yi?" on":"")+'" data-p="year" data-v="'+i+'">'+esc(chShort(ex[i].ref))+"</button>").join("")+"</div></div>"
      +'<div class="card"><div class="gh2">'+(yi===undefined?"":esc(ex[yi].ref)+" ")+"("+rows.length+" topics)</div>"
      +(rows.map(x=>{const other=x.s.filter(e=>e!==yi);return '<div class="prow"'+rowStyle(x)+'><div class="pmain"><div class="gt1">'+esc(x.t.t)+'</div><div class="gt2">'+(x.t.sec?esc(x.t.sec)+" · ":"")+(other.length?"also asked in:":"only in this exam")+"</div>"
-       +(other.length?'<div class="chys">'+chips(other)+"</div>":"")+mkBtns(x)+"</div></div>"}).join("")||'<div class="empty">Nothing here</div>')+"</div>";
+       +(other.length?'<div class="chys">'+chips(other)+"</div>":"")+mkBtns(x)+"</div></div>"}).join("")||'<div class="empty">'+(list.length?"Nothing here":"No data for this subject and exam yet")+"</div>")+"</div>";
   }
   $("pyqBody").innerHTML=h;
 }

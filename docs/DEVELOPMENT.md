@@ -63,7 +63,7 @@ Data lives in `src/pyq-data.js`. Marrow's Schema screen can be filtered by exam 
 2. Add `SECTION_HINTS` for the topics whose section is obvious. Use only sections that exist in the Sections tab. Leave the rest out.
 3. Add the expected topic counts per exam to `test/pyq-data.test.mjs` and run `node --test test/pyq-data.test.mjs`.
 
-**NEET** is already in (ENT, NEET PG 2018 to 2026). Each exam is one entry in `PYQ_EXAMS`, for example `{ ref: "NEET PG 2025", year: 2025, exam: "NEET" }`. `exam` must match the exam name in the sheet's Exams tab, and it becomes a filter button in Unlog mode. For a new subject, add `"NEET PG 2025": [...]` and the other exam keys under it in `RAW`. Keep INI-CET first and NEET after it, each oldest first. For a new exam family or year, add the entry to `PYQ_EXAMS` and update the exam-count test (it expects 19 exams today).
+**NEET** is already in (ENT and Microbiology, NEET PG 2018 to 2026). The tests check that each topic has one spelling across exams, so copy names the same way every time. Each exam is one entry in `PYQ_EXAMS`, for example `{ ref: "NEET PG 2025", year: 2025, exam: "NEET" }`. `exam` must match the exam name in the sheet's Exams tab, and it becomes a filter button in Unlog mode. For a new subject, add `"NEET PG 2025": [...]` and the other exam keys under it in `RAW`. Keep INI-CET first and NEET after it, each oldest first. For a new exam family or year, add the entry to `PYQ_EXAMS` and update the exam-count test (it expects 19 exams today).
 
 `node --test test/gt-core.test.mjs` covers marks, recoverable marks and projection, Sure-accuracy and Guess-yield denominators, empty-test ratios, tag validation, subject breakdown order, fix-list filters, trend order, and the demo data.
 

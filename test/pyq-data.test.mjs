@@ -3,7 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPyq, PYQ_EXAMS, PYQ_RAW, SECTION_HINTS } from "../src/pyq-data.js";
 
-const ENT_SECTIONS = ["Ear", "Nose and sinuses", "Throat and larynx", "Head and neck tumours"];
+const SECTIONS = {
+  ENT: ["Ear", "Nose and sinuses", "Throat and larynx", "Head and neck tumours"],
+  Microbiology: ["General microbiology", "Immunology", "Bacteriology", "Virology", "Mycology", "Parasitology", "Applied microbiology"],
+};
 
 test("19 exams: INI-CET first (AIIMS 2017 to INICET 2026), then NEET PG 2018 to 2026", () => {
   assert.equal(PYQ_EXAMS.length, 19);
@@ -24,25 +27,48 @@ test("ENT: topics per exam match what was read from the screenshots", () => {
   assert.equal(PYQ_RAW.ENT["AIIMS 2017"].length, 15);
 });
 
+test("Microbiology: NEET PG 2018 to 2026 topics per exam match what was read from the screenshots", () => {
+  const counts = PYQ_EXAMS.map((e) => (PYQ_RAW.Microbiology[e.ref] || []).length);
+  assert.deepEqual(counts.slice(0, 10), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);   // INI-CET Microbiology is not loaded yet
+  assert.deepEqual(counts.slice(10), [37, 46, 44, 41, 21, 29, 37, 15, 21]);
+  // Marrow's own filter said Microbiology (44) for NEET PG 2020, and 44 topics were read.
+  assert.equal(PYQ_RAW.Microbiology["NEET PG 2020"].length, 44);
+});
+
 test("no topic appears twice in one exam, and every exam index is valid", () => {
-  for (const ex of PYQ_EXAMS) {
-    const names = PYQ_RAW.ENT[ex.ref].map((r) => r[0].toLowerCase());
-    assert.equal(new Set(names).size, names.length, ex.ref);
-  }
   const { subjects } = buildPyq();
-  for (const t of subjects.ENT) {
-    assert.ok(t.e.length >= 1);
-    assert.ok(t.e.every((i) => i >= 0 && i < PYQ_EXAMS.length));
-    assert.deepEqual(t.e, [...t.e].sort((a, b) => a - b));
+  for (const subject of Object.keys(PYQ_RAW)) {
+    for (const ex of PYQ_EXAMS) {
+      const names = (PYQ_RAW[subject][ex.ref] || []).map((r) => r[0].toLowerCase());
+      assert.equal(new Set(names).size, names.length, subject + " " + ex.ref);
+    }
+    for (const t of subjects[subject]) {
+      assert.ok(t.e.length >= 1);
+      assert.ok(t.e.every((i) => i >= 0 && i < PYQ_EXAMS.length));
+      assert.deepEqual(t.e, [...t.e].sort((a, b) => a - b));
+    }
   }
 });
 
-test("section hints use only the four ENT sections and name real topics", () => {
+test("one spelling per topic: names that differ only in spaces or capitals are the same topic", () => {
+  for (const [subject, list] of Object.entries(buildPyq().subjects)) {
+    const seen = new Map();
+    for (const t of list) {
+      const key = t.t.toLowerCase().replace(/[\s]+/g, "");
+      assert.ok(!seen.has(key), subject + ": '" + t.t + "' and '" + seen.get(key) + "'");
+      seen.set(key, t.t);
+    }
+  }
+});
+
+test("section hints name real topics and use only that subject's sections", () => {
   const { subjects } = buildPyq();
-  const names = new Set(subjects.ENT.map((t) => t.t));
-  for (const [topic, sec] of Object.entries(SECTION_HINTS.ENT)) {
-    assert.ok(names.has(topic), "hint for unknown topic: " + topic);
-    assert.ok(ENT_SECTIONS.includes(sec), topic + " -> " + sec);
+  for (const [subject, hints] of Object.entries(SECTION_HINTS)) {
+    const names = new Set(subjects[subject].map((t) => t.t));
+    for (const [topic, sec] of Object.entries(hints)) {
+      assert.ok(names.has(topic), subject + ": hint for unknown topic: " + topic);
+      assert.ok(SECTIONS[subject].includes(sec), subject + ": " + topic + " -> " + sec);
+    }
   }
 });
 

@@ -46,7 +46,7 @@ Choose in Settings (saved on this device only).
 - Counts of Red, Yellow, Green and not-marked topics for the current filter.
 - A repeat is one exam where the topic was asked, the same rule the Tracker uses.
 
-Loaded so far: **ENT** for INI-CET (AIIMS 2017 to INICET 2026) and NEET PG (2018 to 2026), 112 topics; **Microbiology** for INI-CET and NEET PG, 220 topics; and **Anatomy** for INI-CET and NEET PG, 225 topics. Known gap: the Anatomy INICET 2022 screenshot stopped at "Spinal Cord Tracts", so that exam is missing topics from S onward until it is retaken. See [DEVELOPMENT.md](DEVELOPMENT.md) to add a subject or NEET.
+Loaded so far: **ENT** for INI-CET (AIIMS 2017 to INICET 2026) and NEET PG (2018 to 2026), 112 topics; **Microbiology** for INI-CET and NEET PG, 220 topics; and **Anatomy** for INI-CET and NEET PG, 225 topics. See [DEVELOPMENT.md](DEVELOPMENT.md) to add a subject or NEET.
 
 ## Review
 

@@ -55,6 +55,19 @@ node --test test/pyq-data.test.mjs
 
 ## Tests
 
+### Reading topics straight from the Marrow app (optional)
+
+`scripts/marrow_schema_scraper.py` reads the Schema lists from an Android phone or tablet over ADB. It needs no screenshots and no AI: topic names and counts are real text in the screen dump.
+
+```bash
+brew install scrcpy                      # optional: mirrors the screen; needs adb
+brew install --cask android-platform-tools
+python3 scripts/marrow_schema_scraper.py --list-subjects
+python3 scripts/marrow_schema_scraper.py --subjects Anatomy --exams "INICET 2022"
+```
+
+Put the device on USB with debugging on, open Marrow on the Schema screen, keep it awake. Output goes to `data/marrow_raw/<Subject>/<Exam>.json` (git-ignored). It skips combinations already saved. Each result is compared with the question count in the filter panel, so a cut-off list shows up as a count mismatch.
+
 ### Adding a subject, or NEET, to the PYQ data
 
 Data lives in `src/pyq-data.js`. Marrow's Schema screen can be filtered by exam and by subject. For one subject, take one screenshot per exam, then:

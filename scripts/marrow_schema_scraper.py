@@ -23,7 +23,7 @@ Usage:
   python3 scripts/marrow_schema_scraper.py --subjects Ophthalmology --exams "AIIMS 2017,INICET 2025"
   python3 scripts/marrow_schema_scraper.py                                   # everything except ENT
 
-Before you start: phone on USB with debugging on, Marrow open on the Schema screen (the screen with the
+Works on a phone or a tablet of any screen size. Before you start: the device on USB with debugging on, Marrow open on the Schema screen (the screen with the
 filter button at the top right). Keep the phone awake and unlocked. Do not touch it while it runs.
 """
 import argparse
@@ -41,7 +41,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VYSOR_ADB = "/Applications/Vysor.app/Contents/Resources/app/native/darwin/adb"
 MARROW_PKG = "com.marrow"
 
-ENTRY = re.compile(r"^(.*?)\s*\((\d+)(?:\s*/\s*(\d+))?\)\s*$")   # "Topic name (12)" or "Topic (1/4)"
+ENTRY = re.compile(r"^(.*?)\s*\((\d+)(?:\s*/\s*(\d+))?\)\s*(?:\|\s*\d+%\s*)?$")   # "Topic (12)", "Topic (1/4)", "Topic (13/13) | 77%"
 LETTER = re.compile(r"^[A-Z]$")
 
 
@@ -69,6 +69,11 @@ class Phone:
             sys.exit("adb not found. Install Android platform-tools, or set ADB=/path/to/adb.")
         self.serial = serial or os.environ.get("ANDROID_SERIAL") or self._only_device()
         self.dumps = 0
+        self.W, self.H = self._screen_size()
+        self.funnel = None          # centre of the filter button, found on the first list dump
+        # scrolling areas; replaced by the real bounds as soon as a dump shows them
+        self.panel_box = [int(0.1 * self.W), int(0.1 * self.H), self.W, int(0.92 * self.H)]
+        self.list_box = [0, int(0.16 * self.H), self.W, int(0.95 * self.H)]
 
     def _only_device(self):
         out = subprocess.run([self.adb, "devices"], capture_output=True, text=True, timeout=30).stdout
@@ -76,6 +81,13 @@ class Phone:
         if len(devs) != 1:
             sys.exit("Expected exactly one device, found %d. Pass --serial." % len(devs))
         return devs[0]
+
+    def _screen_size(self):
+        out = subprocess.run([self.adb, "-s", self.serial, "shell", "wm", "size"], capture_output=True, text=True, timeout=30).stdout
+        m = re.findall(r"(\d+)x(\d+)", out)
+        if not m:
+            sys.exit("Could not read the screen size from the device.")
+        return int(m[-1][0]), int(m[-1][1])         # the last one is the override size when there is one
 
     def run(self, *args, out=False, timeout=60):
         r = subprocess.run([self.adb, "-s", self.serial, *args], capture_output=True, timeout=timeout)
@@ -115,6 +127,31 @@ class Phone:
         raise RuntimeError("uiautomator dump failed 4 times")
 
 
+def scroll_box(nodes, inside=None):
+    """Bounds of the biggest scrolling container (optionally the one inside `inside`)."""
+    best = None
+    for n in nodes:
+        if n["scrollable"]:
+            b = n["b"]
+            if inside and not (b[0] >= inside[0] - 5 and b[2] <= inside[2] + 5):
+                continue
+            if best is None or (b[2] - b[0]) * (b[3] - b[1]) > (best[2] - best[0]) * (best[3] - best[1]):
+                best = b
+    return best
+
+
+def swipe_in(ph, box, frac, forward=True, ms=800, fx=0.5):
+    """Swipe inside `box`: forward scrolls the content up by `frac` of the box height."""
+    x = int(box[0] + fx * (box[2] - box[0]))
+    h = box[3] - box[1]
+    top, bot = int(box[1] + 0.08 * h), int(box[3] - 0.08 * h)
+    if forward:
+        y1 = bot; y2 = int(bot - frac * h)
+    else:
+        y1 = top; y2 = int(top + frac * h)
+    ph.swipe(x, y1, x, y2, ms)
+
+
 def centre(b):
     return (b[0] + b[2]) // 2, (b[1] + b[3]) // 2
 
@@ -138,12 +175,11 @@ def filter_button(nodes):
     return max(btns, key=lambda n: n["b"][0]) if btns else None
 
 
-FUNNEL = (1001, 175)      # the filter button on a 1080x2340 screen; found by dump if this misses
-
-
 def open_panel_fast(ph):
-    """Tap the funnel without looking first. The next panel step dumps the screen and checks."""
-    ph.tap(*FUNNEL)
+    """Tap the funnel without looking first (its position is the same every time). The next panel step dumps and checks."""
+    if ph.funnel is None:
+        return open_panel(ph)
+    ph.tap(*ph.funnel)
     time.sleep(0.8)
 
 
@@ -151,40 +187,43 @@ def open_panel(ph):
     for attempt in range(3):
         nodes = ph.dump()
         if on_panel(nodes):
+            ph.panel_box = scroll_box(nodes) or ph.panel_box
             return nodes
         fb = filter_button(nodes)
         if not fb:
             raise RuntimeError("Filter button not found. Is Marrow open on the Schema screen?")
-        ph.tap(*centre(fb["b"]))
+        ph.funnel = centre(fb["b"])
+        ph.list_box = scroll_box(nodes) or ph.list_box
+        ph.tap(*ph.funnel)
         time.sleep(0.9)
         nodes = ph.dump()
         if on_panel(nodes):
+            ph.panel_box = scroll_box(nodes) or ph.panel_box
             return nodes
     raise RuntimeError("Could not open the filter panel")
 
 
 def option_rows(nodes):
     """Filter options visible in the panel: [(name, count, bounds)]."""
+    box = scroll_box(nodes) or [0, 0, 10 ** 6, 10 ** 6]
     rows = []
     for n in nodes:
         m = ENTRY.match(n["text"])
-        if m and n["b"][0] > 300 and n["b"][1] > 380 and n["b"][3] < 2150:
-            rows.append((clean_name(m.group(1)), int(m.group(2)), n["b"]))
+        b = n["b"]
+        if m and b[0] >= box[0] and b[2] <= box[2] + 5 and b[1] >= box[1] and b[3] <= box[3] + 5:
+            rows.append((clean_name(m.group(1)), int(m.group(2)), b))
     return rows
 
 
-def panel_scroll(ph, forward=True, dist=900, ms=800):
-    """One gentle page in the panel. A fast swipe flings and skips rows; this moves about 1000 px of a 1880 px view."""
-    if forward:
-        ph.swipe(700, 1900, 700, 1900 - dist, ms)
-    else:
-        ph.swipe(700, 1000, 700, 1000 + dist, ms)
+def panel_scroll(ph, forward=True):
+    """One gentle page in the panel: about 45% of its height, slowly, so the list does not fling past rows."""
+    swipe_in(ph, ph.panel_box, 0.45, forward, 800)
     time.sleep(0.5)
 
 
 def panel_to_top(ph):
     for _ in range(4):
-        ph.swipe(700, 700, 700, 1900, 150)
+        swipe_in(ph, ph.panel_box, 0.8, False, 150)
         time.sleep(0.25)
 
 
@@ -242,18 +281,19 @@ def apply_filters(ph):
         time.sleep(0.6)
         nodes = ph.dump()
         if on_list(nodes) and not on_panel(nodes):
+            ph.list_box = scroll_box(nodes) or ph.list_box
             return nodes
     raise RuntimeError("List did not come back after APPLY")
 
 
-def list_topics(nodes):
+def list_topics(nodes, W=1080):
     """Topic rows visible on the list screen: [(name, count)]. Ignores letter headers and the A-Z strip."""
     sc = [n for n in nodes if n["scrollable"]]
     top, bottom = (sc[0]["b"][1], sc[0]["b"][3]) if sc else (369, 2298)
     out = []
     for n in nodes:
         m = ENTRY.match(n["text"])
-        if m and n["b"][0] < 300 and top <= n["b"][1] and n["b"][3] <= bottom + 5:
+        if m and n["b"][0] < 0.28 * W and top <= n["b"][1] and n["b"][3] <= bottom + 5:
             out.append((clean_name(m.group(1)), int(m.group(3) or m.group(2))))
     return out
 
@@ -265,7 +305,7 @@ def scrape_list(ph, first_nodes, expected=None):
     nodes = first_nodes
     while passes < 80:
         passes += 1
-        vis = list_topics(nodes)
+        vis = list_topics(nodes, ph.W)
         names = [v[0] for v in vis]
         for name, cnt in vis:
             if name not in seen:
@@ -278,14 +318,14 @@ def scrape_list(ph, first_nodes, expected=None):
                 break
             if names and prev_visible and not (set(names) & set(prev_visible)):
                 # the scroll jumped past some rows: go back half a page and look again
-                ph.swipe(540, 700, 540, 1500, 300)
+                swipe_in(ph, ph.list_box, 0.3, False, 300)
                 time.sleep(0.4)
-                for name, cnt in list_topics(ph.dump()):
+                for name, cnt in list_topics(ph.dump(), ph.W):
                     if name not in seen:
                         seen.add(name)
                         topics.append([name, cnt])
         prev_visible = names
-        ph.swipe(540, 2000, 540, 800, 600)
+        swipe_in(ph, ph.list_box, 0.62, True, 600)
         time.sleep(0.4)
         nodes = ph.dump()
     return topics, passes
@@ -301,7 +341,7 @@ def scrape_by_screencap(ph, shots_dir, tag):
             os.remove(os.path.join(shots_dir, "%s_%d.png" % (tag, n)))
             break
         prev, n = h, n + 1
-        ph.swipe(540, 2100, 540, 650, 350)
+        swipe_in(ph, ph.list_box, 0.62, True, 600)
         time.sleep(0.6)
     return n
 
@@ -381,7 +421,7 @@ def main():
                     apply_filters(ph)
                     sel["open"] = False
             else:
-                shown = panel_pick(ph, subj, pre_swipes=2, order=subjects_order)
+                shown = panel_pick(ph, subj, pre_swipes=1, order=subjects_order)
                 if shown != expected:
                     sel = {"exam": None, "counts": {}}   # the panel is not on the exam we think: start over
                     raise RuntimeError("panel shows %s for %s, expected %d (exam selection lost)" % (shown, subj, expected))

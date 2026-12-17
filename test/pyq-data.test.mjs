@@ -39,8 +39,8 @@ test("Microbiology: topics per exam match what was read from the screenshots", (
 
 test("Anatomy: topics per exam match what was read from the screenshots", () => {
   const counts = PYQ_EXAMS.map((e) => (PYQ_RAW.Anatomy[e.ref] || []).length);
-  // INICET 2022 (58) is a screenshot that stops at "Spinal Cord Tracts", so topics from S onward are missing. Retake it to complete the list.
-  assert.deepEqual(counts.slice(0, 10), [44, 50, 30, 49, 56, 58, 20, 36, 45, 27]);
+  // INICET 2022 (69) was completed from the app itself: the first screenshot stopped at "Spinal Cord Tracts" and the app said 69 questions.
+  assert.deepEqual(counts.slice(0, 10), [44, 50, 30, 49, 56, 69, 20, 36, 45, 27]);
   assert.deepEqual(counts.slice(10), [36, 39, 44, 25, 21, 19, 38, 20, 20]);
   // Marrow's own filter said Anatomy (44) for AIIMS 2017 and (44) for NEET PG 2020, and the same number of topics were read.
   assert.equal(PYQ_RAW.Anatomy["AIIMS 2017"].length, 44);

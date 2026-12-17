@@ -6,6 +6,7 @@ import { buildPyq, PYQ_EXAMS, PYQ_RAW, SECTION_HINTS } from "../src/pyq-data.js"
 const SECTIONS = {
   ENT: ["Ear", "Nose and sinuses", "Throat and larynx", "Head and neck tumours"],
   Microbiology: ["General microbiology", "Immunology", "Bacteriology", "Virology", "Mycology", "Parasitology", "Applied microbiology"],
+  Anatomy: ["General anatomy", "Upper limb", "Lower limb", "Thorax", "Abdomen", "Pelvis", "Head and neck", "Neuroanatomy", "Embryology", "Histology", "Genetics"],
 };
 
 test("19 exams: INI-CET first (AIIMS 2017 to INICET 2026), then NEET PG 2018 to 2026", () => {
@@ -34,6 +35,16 @@ test("Microbiology: topics per exam match what was read from the screenshots", (
   // Marrow's own filter said Microbiology (49) for AIIMS 2017 and (44) for NEET PG 2020, and the same number of topics were read.
   assert.equal(PYQ_RAW.Microbiology["AIIMS 2017"].length, 49);
   assert.equal(PYQ_RAW.Microbiology["NEET PG 2020"].length, 44);
+});
+
+test("Anatomy: topics per exam match what was read from the screenshots", () => {
+  const counts = PYQ_EXAMS.map((e) => (PYQ_RAW.Anatomy[e.ref] || []).length);
+  // INICET 2022 (58) is a screenshot that stops at "Spinal Cord Tracts", so topics from S onward are missing. Retake it to complete the list.
+  assert.deepEqual(counts.slice(0, 10), [44, 50, 30, 49, 56, 58, 20, 36, 45, 27]);
+  assert.deepEqual(counts.slice(10), [36, 39, 44, 25, 21, 19, 38, 20, 20]);
+  // Marrow's own filter said Anatomy (44) for AIIMS 2017 and (44) for NEET PG 2020, and the same number of topics were read.
+  assert.equal(PYQ_RAW.Anatomy["AIIMS 2017"].length, 44);
+  assert.equal(PYQ_RAW.Anatomy["NEET PG 2020"].length, 44);
 });
 
 test("no topic appears twice in one exam, and every exam index is valid", () => {

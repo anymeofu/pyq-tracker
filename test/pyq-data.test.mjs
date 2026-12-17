@@ -1,7 +1,7 @@
 // Run: node --test test/pyq-data.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPyq, PYQ_EXAMS, PYQ_RAW, SECTION_HINTS } from "../src/pyq-data.js";
+import { buildPyq, PYQ_EXAMS, PYQ_RAW, PYQ_RAW_HAND, SECTION_HINTS } from "../src/pyq-data.js";
 
 const SECTIONS = {
   ENT: ["Ear", "Nose and sinuses", "Throat and larynx", "Head and neck tumours"],
@@ -21,30 +21,30 @@ test("19 exams: INI-CET first (AIIMS 2017 to INICET 2026), then NEET PG 2018 to 
 });
 
 test("ENT: topics per exam match what was read from the screenshots", () => {
-  const counts = PYQ_EXAMS.map((e) => PYQ_RAW.ENT[e.ref].length);
+  const counts = PYQ_EXAMS.map((e) => PYQ_RAW_HAND.ENT[e.ref].length);
   assert.deepEqual(counts.slice(0, 10), [15, 15, 3, 24, 30, 32, 8, 23, 20, 11]);
   assert.deepEqual(counts.slice(10), [15, 16, 16, 8, 15, 9, 19, 15, 4]);
   // Marrow's own filter said ENT (15) for AIIMS 2017, and 15 topics were read.
-  assert.equal(PYQ_RAW.ENT["AIIMS 2017"].length, 15);
+  assert.equal(PYQ_RAW_HAND.ENT["AIIMS 2017"].length, 15);
 });
 
 test("Microbiology: topics per exam match what was read from the screenshots", () => {
-  const counts = PYQ_EXAMS.map((e) => (PYQ_RAW.Microbiology[e.ref] || []).length);
+  const counts = PYQ_EXAMS.map((e) => (PYQ_RAW_HAND.Microbiology[e.ref] || []).length);
   assert.deepEqual(counts.slice(0, 10), [49, 57, 37, 62, 65, 77, 24, 34, 50, 27]);
   assert.deepEqual(counts.slice(10), [37, 46, 44, 41, 21, 29, 37, 15, 21]);
   // Marrow's own filter said Microbiology (49) for AIIMS 2017 and (44) for NEET PG 2020, and the same number of topics were read.
-  assert.equal(PYQ_RAW.Microbiology["AIIMS 2017"].length, 49);
-  assert.equal(PYQ_RAW.Microbiology["NEET PG 2020"].length, 44);
+  assert.equal(PYQ_RAW_HAND.Microbiology["AIIMS 2017"].length, 49);
+  assert.equal(PYQ_RAW_HAND.Microbiology["NEET PG 2020"].length, 44);
 });
 
 test("Anatomy: topics per exam match what was read from the screenshots", () => {
-  const counts = PYQ_EXAMS.map((e) => (PYQ_RAW.Anatomy[e.ref] || []).length);
+  const counts = PYQ_EXAMS.map((e) => (PYQ_RAW_HAND.Anatomy[e.ref] || []).length);
   // INICET 2022 (69) was completed from the app itself: the first screenshot stopped at "Spinal Cord Tracts" and the app said 69 questions.
   assert.deepEqual(counts.slice(0, 10), [44, 50, 30, 49, 56, 69, 20, 36, 45, 27]);
   assert.deepEqual(counts.slice(10), [36, 39, 44, 25, 21, 19, 38, 20, 20]);
   // Marrow's own filter said Anatomy (44) for AIIMS 2017 and (44) for NEET PG 2020, and the same number of topics were read.
-  assert.equal(PYQ_RAW.Anatomy["AIIMS 2017"].length, 44);
-  assert.equal(PYQ_RAW.Anatomy["NEET PG 2020"].length, 44);
+  assert.equal(PYQ_RAW_HAND.Anatomy["AIIMS 2017"].length, 44);
+  assert.equal(PYQ_RAW_HAND.Anatomy["NEET PG 2020"].length, 44);
 });
 
 test("no topic appears twice in one exam, and every exam index is valid", () => {
@@ -74,9 +74,8 @@ test("one spelling per topic: names that differ only in spaces or capitals are t
 });
 
 test("section hints name real topics and use only that subject's sections", () => {
-  const { subjects } = buildPyq();
   for (const [subject, hints] of Object.entries(SECTION_HINTS)) {
-    const names = new Set(subjects[subject].map((t) => t.t));
+    const names = new Set(Object.values(PYQ_RAW_HAND[subject]).flat().map((r) => r[0]));   // hints belong to the hand-typed lists
     for (const [topic, sec] of Object.entries(hints)) {
       assert.ok(names.has(topic), subject + ": hint for unknown topic: " + topic);
       assert.ok(SECTIONS[subject].includes(sec), subject + ": " + topic + " -> " + sec);

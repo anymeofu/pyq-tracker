@@ -36,7 +36,14 @@ export const SUBJECT_ALIASES = {
   Paediatrics: "Pediatrics", Orthopaedics: "Orthopedics",
 };
 
-const RAW = {
+import { SCRAPED } from "./pyq-scraped.js";
+
+// Two sources of topic lists:
+//  * RAW_HAND: typed from screenshots (ENT, Microbiology, Anatomy), with section hints below.
+//  * SCRAPED: read straight from the Marrow app by scripts/marrow_schema_scraper.py and converted by
+//    scripts/marrow_to_pyq_data.mjs into src/pyq-scraped.js. Where both exist for a subject and exam, the scraped list wins
+//    because it is the app's own text and was checked against the app's question count.
+const RAW_HAND = {
   ENT: {
     "AIIMS 2017": [
       ["Acoustic Neuroma - Management", 5], ["Aspergillosis", 9], ["Basal Cell Carcinoma / Rodent Ulcer", 17],
@@ -746,6 +753,14 @@ export const SECTION_HINTS = {
   },
 };
 
+function mergeRaw(hand, scraped) {
+  const out = {};
+  for (const [subject, byExam] of Object.entries(hand)) out[subject] = { ...byExam };
+  for (const [subject, byExam] of Object.entries(scraped)) out[subject] = { ...(out[subject] || {}), ...byExam };
+  return out;
+}
+const RAW = mergeRaw(RAW_HAND, SCRAPED);
+
 // Builds what the app needs: the exam list, and per subject a list of topics with the exams they were asked in.
 // Each topic: { t: name, n: Marrow count, sec: suggested section ("" if unsure), e: [index into exams, oldest first] }.
 export function buildPyq() {
@@ -763,4 +778,5 @@ export function buildPyq() {
   return { exams: PYQ_EXAMS, subjects };
 }
 
+export const PYQ_RAW_HAND = RAW_HAND;
 export const PYQ_RAW = RAW;

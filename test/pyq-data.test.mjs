@@ -27,11 +27,12 @@ test("ENT: topics per exam match what was read from the screenshots", () => {
   assert.equal(PYQ_RAW.ENT["AIIMS 2017"].length, 15);
 });
 
-test("Microbiology: NEET PG 2018 to 2026 topics per exam match what was read from the screenshots", () => {
+test("Microbiology: topics per exam match what was read from the screenshots", () => {
   const counts = PYQ_EXAMS.map((e) => (PYQ_RAW.Microbiology[e.ref] || []).length);
-  assert.deepEqual(counts.slice(0, 10), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);   // INI-CET Microbiology is not loaded yet
+  assert.deepEqual(counts.slice(0, 10), [49, 57, 37, 62, 65, 77, 24, 34, 50, 27]);
   assert.deepEqual(counts.slice(10), [37, 46, 44, 41, 21, 29, 37, 15, 21]);
-  // Marrow's own filter said Microbiology (44) for NEET PG 2020, and 44 topics were read.
+  // Marrow's own filter said Microbiology (49) for AIIMS 2017 and (44) for NEET PG 2020, and the same number of topics were read.
+  assert.equal(PYQ_RAW.Microbiology["AIIMS 2017"].length, 49);
   assert.equal(PYQ_RAW.Microbiology["NEET PG 2020"].length, 44);
 });
 

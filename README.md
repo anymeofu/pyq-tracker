@@ -94,7 +94,7 @@ flowchart LR
 - 🏷️ **Exams and weightage:** add AIIMS or any exam and give it a weight
 - 💾 **Backup checkpoint:** locks in today's version of your sheet forever
 - 📤 **Export / import CSV**
-- 😌 **Log mode / Unlog mode:** Log mode adds a PYQ topic picker (exam and year fill in for you). Unlog mode is data only: most repeated PYQ topics, filters by exam and year, and manual Red / Yellow / Green (ENT and Microbiology, for INI-CET and NEET PG, so far)
+- 😌 **Log mode / Unlog mode:** Log mode adds a PYQ topic picker (exam and year fill in for you). Unlog mode is data only: most repeated PYQ topics, filters by exam, year and last 3 years, and manual Red / Yellow / Green (ENT and Microbiology, for INI-CET and NEET PG, so far)
 - 🎨 **12 colour themes:** Auto, Clean light, Sepia, Ocean, Mint, Rose, Lavender, Dark, Midnight blue, Forest, Sunset, AMOLED black
 - 👤 Profile name and your own password
 

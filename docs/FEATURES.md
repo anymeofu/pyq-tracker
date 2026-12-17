@@ -32,14 +32,14 @@ Behind the scenes the Worker keeps spelling consistent: a topic typed with diffe
 Choose in Settings (saved on this device only).
 
 **Log mode** is the usual app. The Add screen also has a **PYQ topic picker** (switch it off in Settings if you do not want it). Each topic already knows which exams it was asked in, so you do not type the exam or the reference.
-- Pick a subject, optionally an exam year, or search by name.
+- Pick a subject, optionally an exam year or **Last 3 years**, or search by name.
 - Tap a topic to fill the form below (subject, topic, section, exam, reference). It uses the **latest** year the topic was asked. Tap a year chip to use that year instead.
 - Then choose Right or Wrong and save as usual. The picker only fills the form. It never saves for you.
 - If the topic is already in your sheet, your own section is used. Otherwise a suggested section is filled when it is obvious, and you are asked to pick one when it is not.
 - References look like `AIIMS 2017` or `INICET 2024`. Marrow gives the year only, so there is no May/Nov. A reference you typed with a session (`INICET 2024 Nov`) counts as a different repeat from `INICET 2024`.
 
 **Unlog mode** has nothing to enter. The Add and Log tabs are hidden and a **PYQ** tab takes their place and opens first. It shows data only, plus manual colours:
-- **Filters:** subject, exam (All, INI-CET or NEET), exam year, and the colour you marked.
+- **Filters:** subject, exam (All, INI-CET or NEET), **Last 3 years** (the newest three years in the data, 2024 to 2026 today), a single exam year, and the colour you marked. The ranking, the counts and the by-year bars all follow the filters, so INI-CET plus Last 3 years ranks topics by how many of INICET 2024, 2025 and 2026 asked them.
 - **Most repeats:** topics ranked by how many exams they were asked in, with a bar and every exam it appeared in (`AIIMS 17`, `INI 21`, and so on). Show All, 2+ exams or 3+ exams. The ranking follows the filters, so picking NEET ranks by NEET repeats only.
 - **By year:** topics per exam as bars. Tap an exam to see its topics, and the other exams each one came back in.
 - **Red, Yellow, Green** buttons on every topic. Tap one to mark the topic, tap it again to clear. Marks are saved in a **PYQ Marks** tab in your own sheet (created the first time you mark something), so they are in your backups and checkpoints.

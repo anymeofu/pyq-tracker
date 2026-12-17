@@ -546,6 +546,8 @@ document.addEventListener("change",e=>{if(e.target.name==="result"||e.target.nam
 
 // ---------- Chill mode: PYQ topics already tagged with the exam they were asked in ----------
 let chill=null;
+const chillMaxY=()=>Math.max(...chill.exams.map(x=>x.year));
+const chillRecent=e=>chill.exams[e].year>=chillMaxY()-2;
 async function chillData(){if(!chill)chill=await api("/api/pyq");return chill}
 // Two modes, saved on this device. Log mode = the usual app. Unlog mode = nothing to enter: the PYQ data tab with manual colours.
 const modeOf=()=>localStorage.getItem("pyq_mode")==="unlog"?"unlog":"log";
@@ -568,13 +570,13 @@ async function applyChill(){
   const cur=$("chSub").value||$("subject").value;
   $("chSub").innerHTML=subs.map(s=>"<option value=\""+esc(s)+"\""+(s===cur?" selected":"")+">"+esc(s)+" ("+chill.subjects[s].length+")</option>").join("");
   const y=$("chYear").value;
-  $("chYear").innerHTML='<option value="">All years</option>'+chill.exams.map((e,i)=>'<option value="'+i+'"'+(String(i)===y?" selected":"")+">"+esc(e.ref)+"</option>").join("");
+  $("chYear").innerHTML='<option value="">All years</option><option value="recent"'+(y==="recent"?" selected":"")+'>Last 3 years ('+(chillMaxY()-2)+" to "+chillMaxY()+")</option>"+chill.exams.map((e,i)=>'<option value="'+i+'"'+(String(i)===y?" selected":"")+">"+esc(e.ref)+"</option>").join("");
   chillRender();
 }
 function chillRender(){
   if(!chill)return;
   const list=chill.subjects[$("chSub").value]||[],yi=$("chYear").value,q=$("chQ").value.trim().toLowerCase();
-  const rows=list.filter(t=>(yi===""||t.e.includes(+yi))&&(!q||t.t.toLowerCase().includes(q)));
+  const rows=list.filter(t=>(yi===""||(yi==="recent"?t.e.some(chillRecent):t.e.includes(+yi)))&&(!q||t.t.toLowerCase().includes(q)));
   $("chList").innerHTML=(rows.map(t=>{const i=list.indexOf(t);
     return '<div class="chrow" data-t="'+i+'"><div class="gt1">'+esc(t.t)+'</div><div class="gt2">'+(t.sec?esc(t.sec)+" · ":"")+"asked "+t.e.length+" time"+(t.e.length===1?"":"s")+"</div>"
       +'<div class="chys">'+t.e.map(e=>'<button class="chy'+(String(e)===yi?" on":"")+'" data-t="'+i+'" data-e="'+e+'">'+esc(chShort(chill.exams[e].ref))+"</button>").join("")+"</div></div>"}).join(""))
@@ -599,7 +601,8 @@ $("chQ").oninput=chillRender;
 $("chList").onclick=e=>{
   const chip=e.target.closest(".chy"),row=e.target.closest(".chrow");if(!row)return;
   const list=chill.subjects[$("chSub").value],t=list[+row.dataset.t],yi=$("chYear").value;
-  chillPick(+row.dataset.t,chip?+chip.dataset.e:(yi!==""?+yi:t.e.reduce((a,b)=>chill.exams[b].year>=chill.exams[a].year?b:a)));
+  const latest=a=>a.reduce((x,y)=>chill.exams[y].year>=chill.exams[x].year?y:x);
+  chillPick(+row.dataset.t,chip?+chip.dataset.e:(yi==="recent"?latest(t.e.filter(chillRecent)):yi!==""?+yi:latest(t.e)));
 };
 
 $("save").onclick=async()=>{
@@ -1282,7 +1285,7 @@ $("refresh").onclick=async()=>{try{
 }catch(e){toast(e.message)}};
 
 /* ===== PYQ data view (Unlog mode): most repeated topics, the exams they were asked in, and manual Red / Yellow / Green ===== */
-const P={sub:"",mode:"rep",min:1,fam:"",yr:"",col:"",year:0};
+const P={sub:"",mode:"rep",min:1,fam:"",yr:"",col:"",year:0,recent:false};
 let MK={};                                  // manual colours: "subject|topic" (lower case) -> Red / Yellow / Green
 const mkKey=(s,t)=>s+"|"+t.toLowerCase();
 async function pyqShow(){
@@ -1297,8 +1300,9 @@ function pyqRender(){
   const ex=chill.exams,subs=Object.keys(chill.subjects);if(!subs.includes(P.sub))P.sub=subs[0];
   const fams=[...new Set(ex.map(x=>x.exam))];if(P.fam&&!fams.includes(P.fam))P.fam="";
   const famOf=i=>P.fam===""||ex[i].exam===P.fam;
-  if(P.yr!==""&&!famOf(+P.yr))P.yr="";
-  const inScope=i=>famOf(i)&&(P.yr===""||i===+P.yr);
+  const maxY=Math.max(...ex.map(x=>x.year)),recentOk=i=>!P.recent||ex[i].year>=maxY-2;   // "last 3 years" = the newest 3 years in the data
+  if(P.yr!==""&&!(famOf(+P.yr)&&recentOk(+P.yr)))P.yr="";
+  const inScope=i=>famOf(i)&&recentOk(i)&&(P.yr===""||i===+P.yr);
   const scope=ex.map((x,i)=>i).filter(inScope);
   const list=chill.subjects[P.sub].map((t,i)=>({t,i,s:t.e.filter(inScope)})).filter(x=>x.s.length);
   const colOf=x=>MK[mkKey(P.sub,x.t.t)]||"";
@@ -1313,8 +1317,9 @@ function pyqRender(){
   const rowStyle=x=>colOf(x)?' style="border-left:5px solid var(--'+({Red:"red",Yellow:"yel",Green:"grn"})[colOf(x)]+');padding-left:8px"':"";
   let h='<div class="card"><div class="gh2">PYQ data</div><div class="hint" style="margin:-6px 0 8px">Read only. Which topics repeat most, and in which exams. A repeat is one exam where the topic was asked. Tap Red, Yellow or Green to mark a topic yourself. Tap again to clear.</div>'
    +'<div class="row"><div><label class="f">Subject</label><select id="pSub">'+subs.map(s=>"<option"+(s===P.sub?" selected":"")+">"+esc(s)+"</option>").join("")+"</select></div>"
-   +'<div><label class="f">Exam year</label><select id="pYr"><option value="">All years</option>'+ex.map((x,i)=>famOf(i)?'<option value="'+i+'"'+(String(i)===String(P.yr)?" selected":"")+">"+esc(x.ref)+"</option>":"").join("")+"</select></div></div>"
+   +'<div><label class="f">Exam year</label><select id="pYr"><option value="">All years</option>'+ex.map((x,i)=>famOf(i)&&recentOk(i)?'<option value="'+i+'"'+(String(i)===String(P.yr)?" selected":"")+">"+esc(x.ref)+"</option>":"").join("")+"</select></div></div>"
    +(fams.length>1?'<label class="f" style="margin-top:12px">Exam</label><div class="gseg"><button class="gb'+(P.fam===""?" on":"")+'" data-p="fam" data-v="">All exams</button>'+fams.map(f=>'<button class="gb'+(P.fam===f?" on":"")+'" data-p="fam" data-v="'+esc(f)+'">'+esc(f)+"</button>").join("")+"</div>":"")
+   +'<label class="f" style="margin-top:12px">Years</label><div class="gseg"><button class="gb'+(!P.recent?" on":"")+'" data-p="recent" data-v="">All years</button><button class="gb'+(P.recent?" on":"")+'" data-p="recent" data-v="1">Last 3 years ('+(maxY-2)+" to "+maxY+")</button></div>"
    +'<div class="gseg" style="margin-top:12px"><button class="gb'+(P.mode==="rep"?" on":"")+'" data-p="mode" data-v="rep">Most repeats</button><button class="gb'+(P.mode==="year"?" on":"")+'" data-p="mode" data-v="year">By year</button></div>'
    +'<label class="f">Show topics marked</label><div class="gseg">'+[["","Any"],["Red","Red"],["Yellow","Yellow"],["Green","Green"],["none","Not marked"]].map(c=>'<button class="gb'+(P.col===c[0]?" on":"")+'" data-p="col" data-v="'+c[0]+'">'+c[1]+"</button>").join("")+"</div></div>"
    +'<div class="gcards">'+[[list.length,"Different topics"],[asked,"Times asked"],[repeated,"Asked in 2+ exams"],[ranked.filter(x=>x.s.length===top).length,"Asked "+top+"× (the most)"],
@@ -1346,7 +1351,7 @@ async function pyqMark(i,c){
 $("pyqBody").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;
   const k=b.dataset.p,v=b.dataset.v;
   if(k==="mark")return pyqMark(+b.dataset.i,v);
-  if(k==="mode")P.mode=v;else if(k==="min")P.min=+v;else if(k==="year")P.year=+v;else if(k==="fam"){P.fam=v;P.yr=""}else if(k==="col")P.col=v;
+  if(k==="mode")P.mode=v;else if(k==="min")P.min=+v;else if(k==="year")P.year=+v;else if(k==="fam"){P.fam=v;P.yr=""}else if(k==="col")P.col=v;else if(k==="recent")P.recent=v==="1";
   pyqRender();if(k!=="col")window.scrollTo(0,0)};
 $("pyqBody").onchange=e=>{
   if(e.target.id==="pSub"){P.sub=e.target.value;pyqRender()}

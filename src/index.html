@@ -1285,7 +1285,7 @@ $("refresh").onclick=async()=>{try{
 }catch(e){toast(e.message)}};
 
 /* ===== PYQ data view (Unlog mode): most repeated topics, the exams they were asked in, and manual Red / Yellow / Green ===== */
-const P={sub:"",mode:"rep",min:1,fam:"",yr:"",col:"",year:0,recent:false};
+const P={view:"subjects",sort:"w",sub:"",mode:"rep",min:1,fam:"",yr:"",col:"",year:0,recent:false};
 let MK={};                                  // manual colours: "subject|topic" (lower case) -> Red / Yellow / Green
 const mkKey=(s,t)=>s+"|"+t.toLowerCase();
 async function pyqShow(){
@@ -1304,6 +1304,30 @@ function pyqRender(){
   if(P.yr!==""&&!(famOf(+P.yr)&&recentOk(+P.yr)))P.yr="";
   const inScope=i=>famOf(i)&&recentOk(i)&&(P.yr===""||i===+P.yr);
   const scope=ex.map((x,i)=>i).filter(inScope);
+  const viewBar='<div class="gseg" style="margin-bottom:12px"><button class="gb'+(P.view==="subjects"?" on":"")+'" data-p="view" data-v="subjects">Browse subjects</button><button class="gb'+(P.view!=="subjects"?" on":"")+'" data-p="view" data-v="topics">Topics</button></div>';
+  if(P.view==="subjects"){
+    // "My weightage" = the weight per repeat set in Settings > Exams (default INI-CET 2, NEET 1); weighted = sum of weights over every time a topic was asked
+    const wOf=i=>{const w=((opts&&opts.exams)||[]).find(e=>e.name===ex[i].exam);return w&&Number.isFinite(+w.weight)?+w.weight:(ex[i].exam==="INI-CET"?2:1)};
+    const rs=subs.map(s=>{const l=chill.subjects[s].map(t=>({t,s:t.e.filter(inScope)})).filter(x=>x.s.length),c=k=>l.filter(x=>MK[mkKey(s,x.t.t)]===k).length;
+      return {s,topics:l.length,asked:l.reduce((n,x)=>n+x.s.length,0),w:l.reduce((n,x)=>n+x.s.reduce((m,e)=>m+wOf(e),0),0),rep:l.filter(x=>x.s.length>=2).length,red:c("Red"),yel:c("Yellow"),grn:c("Green")}});
+    const key={w:x=>x.w,asked:x=>x.asked,topics:x=>x.topics,rep:x=>x.rep,red:x=>x.red};
+    rs.sort(P.sort==="az"?(a,b)=>a.s.localeCompare(b.s):(a,b)=>key[P.sort](b)-key[P.sort](a)||b.w-a.w||a.s.localeCompare(b.s));
+    const totW=rs.reduce((n,x)=>n+x.w,0)||1,maxW=Math.max(1,...rs.map(x=>x.w)),totA=rs.reduce((n,x)=>n+x.asked,0);
+    const srt=[["w","My weightage"],["asked","Times asked"],["topics","Topics"],["rep","2+ exams"],["red","Red marked"],["az","A to Z"]];
+    let h='<div class="card"><div class="gh2">PYQ data</div>'+viewBar
+     +'<div class="hint" style="margin:-4px 0 8px">All subjects. Weightage counts every time a topic was asked, times the weight you set for that exam in Settings (INI-CET and NEET). Tap a subject to open its topics.</div>'
+     +'<div class="row"><div><label class="f">Exam year</label><select id="pYr"><option value="">All years</option>'+ex.map((x,i)=>famOf(i)&&recentOk(i)?'<option value="'+i+'"'+(String(i)===String(P.yr)?" selected":"")+">"+esc(x.ref)+"</option>":"").join("")+"</select></div></div>"
+     +(fams.length>1?'<label class="f" style="margin-top:12px">Exam</label><div class="gseg"><button class="gb'+(P.fam===""?" on":"")+'" data-p="fam" data-v="">All exams</button>'+fams.map(f=>'<button class="gb'+(P.fam===f?" on":"")+'" data-p="fam" data-v="'+esc(f)+'">'+esc(f)+"</button>").join("")+"</div>":"")
+     +'<label class="f" style="margin-top:12px">Years</label><div class="gseg"><button class="gb'+(!P.recent?" on":"")+'" data-p="recent" data-v="">All years</button><button class="gb'+(P.recent?" on":"")+'" data-p="recent" data-v="1">Last 3 years ('+(maxY-2)+" to "+maxY+")</button></div>"
+     +'<label class="f" style="margin-top:12px">Sort subjects by</label><div class="gseg">'+srt.map(o=>'<button class="gb'+(P.sort===o[0]?" on":"")+'" data-p="sort" data-v="'+o[0]+'">'+o[1]+"</button>").join("")+"</div></div>"
+     +'<div class="card"><div class="gh2">'+rs.length+" subjects · "+totA+" times asked</div>"
+     +rs.map((x,n)=>'<div class="prow" data-p="open" data-v="'+esc(x.s)+'" style="cursor:pointer"><div class="prk">'+(n+1)+'</div><div class="pmain"><div class="gt1">'+esc(x.s)+'</div>'
+       +'<div class="pbar"><i style="width:'+Math.round(100*x.w/maxW)+'%"></i></div>'
+       +'<div class="gt2"><b>'+x.w+'</b> weighted · '+Math.round(100*x.w/totW)+'% of all</div>'
+       +'<div class="gt2">'+x.topics+' topics · asked '+x.asked+'× · '+x.rep+' in 2+ exams</div>'
+       +((x.red||x.yel||x.grn)?'<div class="gt2">Marked: '+x.red+' Red · '+x.yel+' Yellow · '+x.grn+' Green</div>':"")+"</div></div>").join("")+"</div>";
+    $("pyqBody").innerHTML=h;return;
+  }
   const list=chill.subjects[P.sub].map((t,i)=>({t,i,s:t.e.filter(inScope)})).filter(x=>x.s.length);
   const colOf=x=>MK[mkKey(P.sub,x.t.t)]||"";
   const ranked=list.slice().sort((a,b)=>b.s.length-a.s.length||a.t.t.localeCompare(b.t.t));
@@ -1315,7 +1339,7 @@ function pyqRender(){
   const colOk=x=>!P.col||(P.col==="none"?!colOf(x):colOf(x)===P.col);
   const mkBtns=x=>'<div class="mkrow">'+["Red","Yellow","Green"].map(c=>'<button class="mkb '+c+(colOf(x)===c?" on":"")+'" data-p="mark" data-i="'+x.i+'" data-v="'+c+'">'+c+"</button>").join("")+"</div>";
   const rowStyle=x=>colOf(x)?' style="border-left:5px solid var(--'+({Red:"red",Yellow:"yel",Green:"grn"})[colOf(x)]+');padding-left:8px"':"";
-  let h='<div class="card"><div class="gh2">PYQ data</div><div class="hint" style="margin:-6px 0 8px">Read only. Which topics repeat most, and in which exams. A repeat is one exam where the topic was asked. Tap Red, Yellow or Green to mark a topic yourself. Tap again to clear.</div>'
+  let h='<div class="card"><div class="gh2">PYQ data</div>'+viewBar+'<div class="hint" style="margin:-6px 0 8px">Read only. Which topics repeat most, and in which exams. A repeat is one exam where the topic was asked. Tap Red, Yellow or Green to mark a topic yourself. Tap again to clear.</div>'
    +'<div class="row"><div><label class="f">Subject</label><select id="pSub">'+subs.map(s=>"<option"+(s===P.sub?" selected":"")+">"+esc(s)+"</option>").join("")+"</select></div>"
    +'<div><label class="f">Exam year</label><select id="pYr"><option value="">All years</option>'+ex.map((x,i)=>famOf(i)&&recentOk(i)?'<option value="'+i+'"'+(String(i)===String(P.yr)?" selected":"")+">"+esc(x.ref)+"</option>":"").join("")+"</select></div></div>"
    +(fams.length>1?'<label class="f" style="margin-top:12px">Exam</label><div class="gseg"><button class="gb'+(P.fam===""?" on":"")+'" data-p="fam" data-v="">All exams</button>'+fams.map(f=>'<button class="gb'+(P.fam===f?" on":"")+'" data-p="fam" data-v="'+esc(f)+'">'+esc(f)+"</button>").join("")+"</div>":"")
@@ -1351,7 +1375,7 @@ async function pyqMark(i,c){
 $("pyqBody").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;
   const k=b.dataset.p,v=b.dataset.v;
   if(k==="mark")return pyqMark(+b.dataset.i,v);
-  if(k==="mode")P.mode=v;else if(k==="min")P.min=+v;else if(k==="year")P.year=+v;else if(k==="fam"){P.fam=v;P.yr=""}else if(k==="col")P.col=v;else if(k==="recent")P.recent=v==="1";
+  if(k==="view")P.view=v;else if(k==="sort")P.sort=v;else if(k==="open"){P.sub=v;P.view="topics"}else if(k==="mode")P.mode=v;else if(k==="min")P.min=+v;else if(k==="year")P.year=+v;else if(k==="fam"){P.fam=v;P.yr=""}else if(k==="col")P.col=v;else if(k==="recent")P.recent=v==="1";
   pyqRender();if(k!=="col")window.scrollTo(0,0)};
 $("pyqBody").onchange=e=>{
   if(e.target.id==="pSub"){P.sub=e.target.value;pyqRender()}

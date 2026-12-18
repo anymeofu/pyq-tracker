@@ -295,7 +295,7 @@ def list_topics(nodes, W=1080):
         # No scroll box in this dump. Do not guess a fixed top: the first row sits just under the
         # "Sort by" bar and a fixed 369 hid it (the first topic was lost on many lists).
         bars = [n["b"][3] for n in nodes if n["text"].startswith(("Sort by", "Default (A-Z)")) or n["text"] == "IMPORTANT TOPICS"]
-        top, bottom = (max(bars) + 5 if bars else 250), 2298
+        top, bottom = (max(bars) + 5 if bars else 250), 10 ** 5   # no fixed bottom either: it hid the last row (e.g. Vagus Nerve at y=2360)
     out = []
     for n in nodes:
         m = ENTRY.match(n["text"])

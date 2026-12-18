@@ -289,7 +289,13 @@ def apply_filters(ph):
 def list_topics(nodes, W=1080):
     """Topic rows visible on the list screen: [(name, count)]. Ignores letter headers and the A-Z strip."""
     sc = [n for n in nodes if n["scrollable"]]
-    top, bottom = (sc[0]["b"][1], sc[0]["b"][3]) if sc else (369, 2298)
+    if sc:
+        top, bottom = sc[0]["b"][1], sc[0]["b"][3]
+    else:
+        # No scroll box in this dump. Do not guess a fixed top: the first row sits just under the
+        # "Sort by" bar and a fixed 369 hid it (the first topic was lost on many lists).
+        bars = [n["b"][3] for n in nodes if n["text"].startswith(("Sort by", "Default (A-Z)")) or n["text"] == "IMPORTANT TOPICS"]
+        top, bottom = (max(bars) + 5 if bars else 250), 2298
     out = []
     for n in nodes:
         m = ENTRY.match(n["text"])
@@ -362,6 +368,8 @@ def main():
     ap.add_argument("--adb")
     ap.add_argument("--force", action="store_true", help="redo combinations that already have a file")
     ap.add_argument("--list-subjects", action="store_true")
+    ap.add_argument("--redo-short", action="store_true",
+                    help="redo only combinations whose last run had fewer topics than questions")
     a = ap.parse_args()
 
     exams = [e.strip() for e in a.exams.split(",")] if a.exams else read_exam_refs()
@@ -392,6 +400,15 @@ def main():
     subjects = [s for s in subjects if app_name(s) not in skip and s not in skip]
     todo = [(e, s) for e in exams for s in subjects
             if a.force or not os.path.exists(os.path.join(a.out, safe(app_name(s)), safe(e) + ".json"))]
+    if a.redo_short:
+        short = set()
+        for line in open(os.path.join(a.out, "_run.jsonl"), encoding="utf8"):
+            r = json.loads(line)
+            if r.get("status") == "fewer-topics-than-questions":
+                short.add((r["exam"], r["marrow_subject"]))
+            else:
+                short.discard((r["exam"], r["marrow_subject"]))
+        todo = [(e, s) for e in exams for s in subjects if (e, s) in short]
     print("%d subjects x %d exams, %d combinations to do (%d already saved)" %
           (len(subjects), len(exams), len(todo), len(subjects) * len(exams) - len(todo)), flush=True)
 
